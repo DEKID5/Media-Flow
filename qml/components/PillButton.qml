@@ -5,7 +5,7 @@ import MediaFlow 1.0
 Button {
     id: control
     
-    property color accentColor: "#3B82F6"
+    property color accentColor: Theme.accentBlue
     property bool primary: false
     property string iconName: ""
     property int iconSize: 14

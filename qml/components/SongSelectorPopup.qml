@@ -7,9 +7,9 @@ Rectangle {
     id: root
     width: 400
     height: 220
-    color: "#0A0A0A"
-    radius: 12
-    border.color: "#1AFFFFFF"
+    color: Theme.panelBgDark
+    radius: Theme.radiusLg
+    border.color: Theme.panelBorder
     
     // Properties
     property string currentLanguageCode: (MediaFlowBackend || {}).currentLanguageCode || "E"
@@ -42,14 +42,14 @@ Rectangle {
         // Header
         RowLayout {
             spacing: 8
-            Rectangle { width: 4; height: 16; radius: 2; color: "#3B82F6" }
+            Rectangle { width: 4; height: 16; radius: 2; color: Theme.accentBlue }
             Label { 
                 text: "MANUAL SONG SELECTOR"; color: "white"
                 font.bold: true; font.pixelSize: 12; font.letterSpacing: 1
             }
             Item { Layout.fillWidth: true }
             Label { 
-                text: root.currentLanguageName.toUpperCase(); color: "#3B82F6"
+                text: root.currentLanguageName.toUpperCase(); color: Theme.accentBlue
                 font.bold: true; font.pixelSize: 10
             }
         }
@@ -59,15 +59,15 @@ Rectangle {
             id: songInput
             Layout.fillWidth: true
             placeholderText: "ENTER SONG NUMBER (E.G. 49)"
-            color: "white"
+            color: Theme.textPrimary
             font.bold: true
             font.pixelSize: 14
             inputMethodHints: Qt.ImhDigitsOnly
             
             background: Rectangle {
                 radius: 10
-                color: "#0DFFFFFF"
-                border.color: songInput.activeFocus ? "#3B82F6" : "#1AFFFFFF"
+                color: Theme.surfaceRaised
+                border.color: songInput.activeFocus ? Theme.accentBlue : Theme.panelBorder
                 border.width: songInput.activeFocus ? 2 : 1
             }
             
@@ -81,8 +81,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 80
             radius: 10
-            color: searchResult.found ? "#1A3B82F6" : "#0DFFFFFF"
-            border.color: searchResult.found ? "#3B82F6" : "transparent"
+            color: searchResult.found ? Theme.accentSurface : Theme.surfaceRaised
+            border.color: searchResult.found ? Theme.accentBlue : "transparent"
             visible: songInput.text.length > 0
             
             RowLayout {
@@ -90,7 +90,7 @@ Rectangle {
                 
                 // Thumbnail / Placeholder
                 Rectangle {
-                    width: 100; height: 60; radius: 6; color: "#0DFFFFFF"; clip: true
+                    width: 100; height: 60; radius: Theme.radiusSm; color: Theme.surfaceRaised; clip: true
                     Image {
                         anchors.fill: parent; fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(100, 60)
@@ -115,7 +115,7 @@ Rectangle {
                     RowLayout {
                         spacing: 8
                         Rectangle {
-                            width: 24; height: 14; radius: 3; color: "#3B82F6"
+                            width: 24; height: 14; radius: 3; color: Theme.accentBlue
                             Label { anchors.centerIn: parent; text: searchResult.code || ""; color: "white"; font.pixelSize: 8; font.bold: true }
                         }
                         Label { 

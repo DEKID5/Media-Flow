@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(MediaFlow VERSION 1.0.66 LANGUAGES CXX C) # C needed for vendored third_party/miniz
+project(MediaFlow VERSION 1.0.67 LANGUAGES CXX C) # C needed for vendored third_party/miniz
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
@@ -40,6 +40,8 @@ set(MFQ_SOURCES
     src/SongSearchUtils.h
     src/TimerController.cpp
     src/TimerController.h
+    src/ThemeSettings.cpp
+    src/ThemeSettings.h
     src/VirtualCameraManager.cpp
     src/VirtualCameraManager.h
     src/ObsVirtualCamWriter.cpp

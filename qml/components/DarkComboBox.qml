@@ -13,8 +13,8 @@ ComboBox {
     property int textLeftPadding: 8
     property int textRightPadding: 24
     property int boxRadius: Theme.radius
-    property color boxColor: "#17171D"
-    property color boxBorderColor: "#292930"
+    property color boxColor: Theme.panelBgDark
+    property color boxBorderColor: Theme.borderColor
     property int minPopupWidth: 0
 
     flat: true
@@ -75,7 +75,7 @@ ComboBox {
             Label {
                 Layout.fillWidth: true
                 text: rowItem.resolvedText
-                color: rowItem.isCurrent ? "#93C5FD" : (rowItem.highlighted ? Theme.textPrimary : Theme.textSecondary)
+                color: rowItem.isCurrent                 ? Theme.accentBlue : (rowItem.highlighted ? Theme.textPrimary : Theme.textSecondary)
                 font.family: Theme.sansFont
                 font.pixelSize: Theme.textSm
                 font.bold: rowItem.isCurrent
@@ -93,8 +93,8 @@ ComboBox {
         background: Rectangle {
             radius: 6
             color: rowItem.isCurrent
-                ? "#193B82F6"
-                : (rowItem.highlighted || rowItem.hovered ? "#222736" : "transparent")
+                ? Theme.accentSurface
+                : (rowItem.highlighted || rowItem.hovered ? Theme.surfaceHover : "transparent")
         }
     }
 
@@ -119,8 +119,8 @@ ComboBox {
 
         background: Rectangle {
             radius: 10
-            color: "#15171F"
-            border.color: "#2E3342"
+            color: Theme.panelBgDark
+            border.color: Theme.borderColor
             border.width: 1
         }
     }

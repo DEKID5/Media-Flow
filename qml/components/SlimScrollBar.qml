@@ -17,8 +17,8 @@ ScrollBar {
         implicitHeight: control.orientation === Qt.Horizontal ? 6 : 24
         radius: 3
         color: control.pressed
-            ? "#60A5FA"
-            : (control.hovered ? "#525B73" : "#33394A")
+            ? Theme.accentBlue
+            : (control.hovered ? Theme.textSecondary : Theme.borderColor)
         opacity: (control.policy === ScrollBar.AlwaysOn || control.active || control.hovered || control.pressed) ? 0.92 : 0.35
 
         Behavior on color { ColorAnimation { duration: 120 } }

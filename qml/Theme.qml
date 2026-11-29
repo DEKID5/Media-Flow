@@ -2,36 +2,98 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    // ── Core Background ──
-    readonly property color bg: "#050505"
-    readonly property color panelBg: "#121214"
-    readonly property color panelBgDark: "#0A0A0A"
-    readonly property color panelBorder: "#1AFFFFFF"
+    id: theme
+
+    readonly property var presets: [
+        {
+            id: "midnight",
+            name: "Midnight Blue",
+            description: "The current dark look with a crisp blue accent.",
+            background: "#050505",
+            panel: "#121214",
+            panelDark: "#0A0A0A",
+            border: "#1AFFFFFF",
+            accent: "#3B82F6"
+        },
+        {
+            id: "graphite",
+            name: "Graphite Teal",
+            description: "Cool charcoal surfaces with a calm teal accent.",
+            background: "#080D0D",
+            panel: "#111919",
+            panelDark: "#0A1212",
+            border: "#24343838",
+            accent: "#14B8A6"
+        },
+        {
+            id: "plum",
+            name: "Plum",
+            description: "Deep neutral surfaces with a soft violet accent.",
+            background: "#0A080D",
+            panel: "#15111A",
+            panelDark: "#0D0A12",
+            border: "#2BFFFFFF",
+            accent: "#A78BFA"
+        },
+        {
+            id: "amber",
+            name: "Warm Amber",
+            description: "Warm charcoal surfaces with a golden accent.",
+            background: "#0B0906",
+            panel: "#17130D",
+            panelDark: "#100D08",
+            border: "#2BFFFFFF",
+            accent: "#F59E0B"
+        }
+    ]
+
+    readonly property string currentPreset: AppearanceSettings.presetId
+
+    function setPreset(presetId) {
+        for (let i = 0; i < presets.length; ++i) {
+            if (presets[i].id === presetId) {
+                AppearanceSettings.setPresetId(presetId)
+                return
+            }
+        }
+        console.warn("Ignoring unknown appearance preset:", presetId)
+    }
+
+    readonly property var activePalette: {
+        for (let i = 0; i < presets.length; ++i) {
+            if (presets[i].id === currentPreset)
+                return presets[i]
+        }
+        return presets[0]
+    }
+
+    readonly property color bg: activePalette.background
+    readonly property color panelBg: activePalette.panel
+    readonly property color panelBgDark: activePalette.panelDark
+    readonly property color panelBorder: activePalette.border
     readonly property color panelBorderStrong: "#33FFFFFF"
-    readonly property color borderColor: "#1f1f23"
+    readonly property color borderColor: activePalette.border
     readonly property color surfaceHover: "#1AFFFFFF"
     readonly property color surfaceRaised: "#0DFFFFFF"
-
-    // ── Accent Colors ──
-    readonly property color accentBlue: "#3B82F6"
+    readonly property color surfaceCard: activePalette.panel
+    readonly property color surfaceInput: Qt.lighter(activePalette.panelDark, 1.35)
+    readonly property color accentSurface: Qt.rgba(accentBlue.r, accentBlue.g, accentBlue.b, 0.12)
+    readonly property color accentBlue: activePalette.accent
     readonly property color accentEmerald: "#10B981"
     readonly property color accentRed: "#EF4444"
     readonly property color accentAmber: "#F59E0B"
 
-    // ── Text Colors ──
     readonly property color textPrimary: "#FFFFFF"
     readonly property color textSecondary: "#A1A1AA"
     readonly property color textMuted: "#4DA1A1AA"
     readonly property color textDim: "#6b7280"
     readonly property color textFaint: "#4b5563"
 
-    // ── Layout / Radii ──
     readonly property int radiusSm: 6
     readonly property int radius: 10
     readonly property int radiusLg: 12
     readonly property int radiusXl: 16
 
-    // ── Spacing scale ──
     readonly property int space1: 4
     readonly property int space2: 8
     readonly property int space3: 12
@@ -39,32 +101,47 @@ QtObject {
     readonly property int space5: 20
     readonly property int space6: 24
 
-    // ── Type scale ──
-    // Deliberately not smaller than 10px anywhere in the redesign — the
-    // previous UI used 6-8px labels for real information (not fine print),
-    // which is not legible on an operator's monitor across a room.
-    readonly property int textXs: 10
-    readonly property int textSm: 11
-    readonly property int textMd: 13
-    readonly property int textLg: 15
-    readonly property int textXl: 20
-    readonly property int textNumeral: 40 // meeting timer digits
+    readonly property var fontSizes: [
+        { id: "compact",     name: "Compact",     scale: 0.90, badge: "90%"  },
+        { id: "default",     name: "Default",     scale: 1.00, badge: "100%" },
+        { id: "large",       name: "Large",       scale: 1.15, badge: "115%" },
+        { id: "extra-large", name: "Extra Large", scale: 1.30, badge: "130%" }
+    ]
 
-    // ── Motion ──
+    readonly property string currentFontSize: AppearanceSettings.fontSizeId
+
+    function setFontSize(fontSizeId) {
+        for (let i = 0; i < fontSizes.length; ++i) {
+            if (fontSizes[i].id === fontSizeId) {
+                AppearanceSettings.setFontSizeId(fontSizeId)
+                return
+            }
+        }
+        console.warn("Ignoring unknown font size preset:", fontSizeId)
+    }
+
+    readonly property real fontScale: {
+        for (let i = 0; i < fontSizes.length; ++i) {
+            if (fontSizes[i].id === currentFontSize)
+                return fontSizes[i].scale
+        }
+        return 1.0
+    }
+
+    readonly property int textXs: Math.round(10 * fontScale)
+    readonly property int textSm: Math.round(11 * fontScale)
+    readonly property int textMd: Math.round(13 * fontScale)
+    readonly property int textLg: Math.round(15 * fontScale)
+    readonly property int textXl: Math.round(20 * fontScale)
+    readonly property int textNumeral: 40
+
     readonly property int durationFast: 120
     readonly property int durationBase: 200
     readonly property int durationSlow: 400
 
-    // ── Typography ──
     readonly property string monoFont: "JetBrains Mono"
     readonly property string sansFont: "Inter"
 
-    // ── Meeting-type identity ──
-    // Midweek and Weekend meetings previously shared a single accent
-    // (accentBlue) everywhere, making it hard to tell at a glance which
-    // meeting's content you're looking at. Weekend reuses accentAmber
-    // (already defined above, previously unused anywhere in the app) rather
-    // than introducing a new color.
     function meetingAccent(meetingType) {
         return meetingType === "weekend" ? accentAmber : accentBlue
     }

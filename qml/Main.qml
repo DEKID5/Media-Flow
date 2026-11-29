@@ -21,7 +21,7 @@ ApplicationWindow {
     minimumHeight: 700
     visible: true
     title: qsTr("MediaFlow — Broadcast Suite")
-    color: "#050505"
+    color: Theme.bg
     property bool borderlessFullScreen: false
     property rect windowedGeometry: Qt.rect(0, 0, 1400, 900)
     property int windowedFlags: Qt.Window
@@ -68,7 +68,7 @@ ApplicationWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: "#050505"
+        color: Theme.bg
     }
 
     OperatorDashboard {

@@ -137,15 +137,27 @@ Item {
         // Pins live only in QUICK FETCH (and while browsing inside one) --
         // collapsed to 0 height (not just invisible) so ACTIVE MEDIA's layout
         // closes the gap instead of leaving an empty strip.
-        height: visible ? 64 : 0
+        height: visible ? 80 : 0
         visible: root.currentView === "library" || root.currentView === "pins"
         clip: true
         color: "transparent"
 
+        Label {
+            anchors.left: parent.left
+            anchors.leftMargin: 15
+            anchors.top: parent.top
+            anchors.topMargin: 2
+            text: "COLLECTIONS"
+            color: Theme.textSecondary
+            font.pixelSize: Theme.textXs
+            font.bold: true
+            font.letterSpacing: 0.8
+        }
+
         ListView {
             id: pinList
             anchors.fill: parent
-            anchors.leftMargin: 15; anchors.rightMargin: 15; anchors.topMargin: 4
+            anchors.leftMargin: 15; anchors.rightMargin: 15; anchors.topMargin: 20; anchors.bottomMargin: 4
             orientation: ListView.Horizontal
             spacing: 10
             model: (MediaFlowBackend || {}).pinnedFolders || null
@@ -156,18 +168,18 @@ Item {
             // GridView asset cards' drag idiom below.
             delegate: Item {
                 id: pinSlot
-                width: 116; height: 52
+                width: 128; height: 52
 
                 Rectangle {
                     id: pinChip
                     anchors.fill: !pinChipMa.drag.active ? parent : undefined
-                    width: 116; height: 52; radius: 10
+                    width: 128; height: 52; radius: Theme.radius
                     color: root.selectedPinFolderId === model.id
-                        ? "#1A3B82F6"
-                        : (pinDropArea.containsDrag ? "#1A10B981" : (pinChipMa.containsMouse ? "#1AFFFFFF" : "#0DFFFFFF"))
+                        ? Theme.accentSurface
+                        : (pinDropArea.containsDrag ? "#1A10B981" : (pinChipMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised))
                     border.width: 1
                     border.color: pinDropArea.containsDrag ? Theme.accentEmerald
-                        : (root.selectedPinFolderId === model.id ? Theme.accentBlue : "#1AFFFFFF")
+                        : (root.selectedPinFolderId === model.id ? Theme.accentBlue : Theme.panelBorder)
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
 
@@ -188,31 +200,17 @@ Item {
                         anchors.fill: parent; anchors.margins: 8; spacing: 2
                         RowLayout {
                             spacing: 4
-                            BroadcastIcon { name: "pin"; iconSize: 11; color: root.selectedPinFolderId === model.id ? Theme.accentBlue : "#9ca3af" }
+                            BroadcastIcon { name: "pin"; iconSize: 12; color: root.selectedPinFolderId === model.id ? Theme.accentBlue : Theme.textSecondary }
                             Label {
                                 text: model.name.toUpperCase()
                                 Layout.fillWidth: true
-                                color: "white"; font.bold: true; font.pixelSize: 9; elide: Text.ElideRight
+                                color: Theme.textPrimary; font.bold: true; font.pixelSize: Theme.textXs; elide: Text.ElideRight
+                                rightPadding: 20
                             }
                         }
                         Label {
                             text: model.count + (model.count === 1 ? " ITEM" : " ITEMS")
-                            color: "#6b7280"; font.pixelSize: 8; font.bold: true
-                        }
-                    }
-
-                    // Delete pin — always visible (not hover-only) so it's discoverable,
-                    // brightens further on hover; asks for confirmation before deleting.
-                    Rectangle {
-                        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: -4
-                        width: 16; height: 16; radius: 8; color: Theme.accentRed
-                        opacity: deletePinMa.containsMouse ? 1.0 : 0.7
-                        Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
-                        Label { text: "×"; anchors.centerIn: parent; color: "white"; font.pixelSize: 10; font.bold: true }
-                        MouseArea {
-                            id: deletePinMa
-                            anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: root.confirmDeletePin(model.id, model.name)
+                            color: Theme.textDim; font.pixelSize: Theme.textXs; font.bold: true
                         }
                     }
 
@@ -229,6 +227,68 @@ Item {
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         drag.target: pinChip
                         onClicked: root.openPinFolder(model.id)
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 5
+                        width: 22; height: 20; radius: Theme.radiusSm
+                        color: pinActionsMa.containsMouse ? Theme.surfaceHover : "transparent"
+                        z: 2
+                        Label {
+                            anchors.centerIn: parent
+                            text: "..."
+                            color: Theme.textSecondary
+                            font.bold: true
+                            font.pixelSize: Theme.textSm
+                        }
+                        MouseArea {
+                            id: pinActionsMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pinActionsMenu.popup()
+                        }
+                    }
+
+                    Menu {
+                        id: pinActionsMenu
+                        background: Rectangle {
+                            color: Theme.panelBg
+                            radius: Theme.radiusSm
+                            border.color: Theme.borderColor
+                        }
+                        MenuItem {
+                            text: "Rename"
+                            contentItem: Label {
+                                text: parent.text
+                                color: Theme.textPrimary
+                                leftPadding: 10
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            background: Rectangle {
+                                color: parent.hovered ? Theme.surfaceHover : "transparent"
+                            }
+                            onTriggered: {
+                                renamePinPopup.folderId = model.id
+                                renamePinPopup.folderName = model.name
+                                renamePinPopup.open()
+                            }
+                        }
+                        MenuItem {
+                            text: "Delete"
+                            contentItem: Label {
+                                text: parent.text
+                                color: Theme.accentRed
+                                leftPadding: 10
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                            background: Rectangle {
+                                color: parent.hovered ? Theme.surfaceHover : "transparent"
+                            }
+                            onTriggered: root.confirmDeletePin(model.id, model.name)
+                        }
                     }
 
                     // Accepts both an in-app dragged card (text/plain = media id)
@@ -250,13 +310,13 @@ Item {
             }
 
             footer: Rectangle {
-                width: 96; height: 52; radius: 10
-                color: newPinMa.containsMouse ? "#1AFFFFFF" : "#0DFFFFFF"
-                border.width: 1; border.color: "#1AFFFFFF"
+                width: 112; height: 52; radius: Theme.radius
+                color: newPinMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised
+                border.width: 1; border.color: Theme.panelBorder
                 ColumnLayout {
                     anchors.centerIn: parent; spacing: 2
-                    BroadcastIcon { name: "plus"; iconSize: 14; color: "#9ca3af"; Layout.alignment: Qt.AlignHCenter }
-                    Label { text: "NEW PIN"; color: "#9ca3af"; font.pixelSize: 8; font.bold: true; Layout.alignment: Qt.AlignHCenter }
+                    BroadcastIcon { name: "plus"; iconSize: 14; color: Theme.textSecondary; Layout.alignment: Qt.AlignHCenter }
+                    Label { text: "NEW COLLECTION"; color: Theme.textSecondary; font.pixelSize: Theme.textXs; font.bold: true; Layout.alignment: Qt.AlignHCenter }
                 }
                 MouseArea { id: newPinMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: newPinPopup.open() }
             }
@@ -268,18 +328,19 @@ Item {
         anchors.centerIn: Overlay.overlay
         modal: true; focus: true
         width: 260; height: 120
-        background: Rectangle { color: "#1a1a1e"; radius: 12; border.color: "#333" }
+        background: Rectangle { color: Theme.panelBg; radius: Theme.radiusLg; border.color: Theme.borderColor }
         onOpened: { newPinField.text = ""; newPinField.forceActiveFocus() }
 
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 16; spacing: 10
-            Label { text: "NEW PIN FOLDER"; color: "white"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 1 }
+            Label { text: "NEW COLLECTION"; color: Theme.textPrimary; font.bold: true; font.pixelSize: Theme.textSm; font.letterSpacing: 1 }
             TextField {
                 id: newPinField
                 Layout.fillWidth: true
                 placeholderText: "e.g. Baptism Talk"
-                color: "white"
-                background: Rectangle { color: "#0DFFFFFF"; radius: 8; border.color: "#33FFFFFF" }
+                color: Theme.textPrimary
+                placeholderTextColor: Theme.textDim
+                background: Rectangle { color: Theme.surfaceInput; radius: Theme.radiusSm; border.color: newPinField.activeFocus ? Theme.accentBlue : Theme.borderColor }
                 onAccepted: createBtn.clicked()
             }
             RowLayout {
@@ -295,6 +356,75 @@ Item {
                             newPinPopup.close()
                             root.openPinFolder(id)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: renamePinPopup
+        property string folderId: ""
+        property string folderName: ""
+        anchors.centerIn: Overlay.overlay
+        modal: true; focus: true
+        width: 280; height: 132
+        background: Rectangle {
+            color: Theme.panelBg
+            radius: Theme.radiusLg
+            border.color: Theme.borderColor
+        }
+        onOpened: {
+            renamePinField.text = folderName
+            renamePinField.forceActiveFocus()
+            renamePinField.selectAll()
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+            Label {
+                text: "RENAME COLLECTION"
+                color: Theme.textPrimary
+                font.bold: true
+                font.pixelSize: Theme.textSm
+                font.letterSpacing: 0.6
+            }
+            TextField {
+                id: renamePinField
+                Layout.fillWidth: true
+                placeholderText: "Collection name"
+                placeholderTextColor: Theme.textDim
+                color: Theme.textPrimary
+                selectByMouse: true
+                background: Rectangle {
+                    color: Theme.surfaceInput
+                    radius: Theme.radiusSm
+                    border.color: renamePinField.activeFocus ? Theme.accentBlue : Theme.borderColor
+                }
+                onAccepted: renamePinSaveButton.clicked()
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                PillButton {
+                    text: "CANCEL"
+                    accentColor: Theme.textSecondary
+                    implicitWidth: 82; implicitHeight: 30
+                    onClicked: renamePinPopup.close()
+                }
+                PillButton {
+                    id: renamePinSaveButton
+                    text: "SAVE"
+                    primary: true
+                    accentColor: Theme.accentBlue
+                    implicitWidth: 74; implicitHeight: 30
+                    enabled: renamePinField.text.trim().length > 0
+                    onClicked: {
+                        if (MediaFlowBackend)
+                            MediaFlowBackend.renamePinnedFolder(renamePinPopup.folderId, renamePinField.text.trim())
+                        renamePinPopup.close()
                     }
                 }
             }
@@ -324,7 +454,7 @@ Item {
     Rectangle {
         id: typeFilterRow
         anchors.top: pinStrip.bottom; width: parent.width
-        height: visible ? 34 : 0
+        height: visible ? 38 : 0
         visible: root.currentView === "library" || root.currentView === "pins"
         color: "transparent"
 
@@ -339,12 +469,12 @@ Item {
                 ]
                 Rectangle {
                     readonly property bool isActive: root.selectedTypeFilter === modelData.id
-                    width: typeLabel.contentWidth + 24; height: 24; radius: 12
-                    color: isActive ? Theme.accentBlue : (typeMa.containsMouse ? "#1AFFFFFF" : "#0DFFFFFF")
+                    width: typeLabel.contentWidth + 28; height: 28; radius: 14
+                    color: isActive ? Theme.accentBlue : (typeMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Label {
                         id: typeLabel; anchors.centerIn: parent; text: modelData.label
-                        color: "white"; font.bold: true; font.pixelSize: 9; font.letterSpacing: 0.5
+                        color: "white"; font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.5
                     }
                     MouseArea {
                         id: typeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -364,14 +494,14 @@ Item {
         ListView {
             id: categoryList
             anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 15
-            orientation: ListView.Horizontal; spacing: 10
+            orientation: ListView.Horizontal; spacing: 8
             model: (MediaFlowBackend && MediaFlowBackend.mediaLibrary) ? MediaFlowBackend.mediaLibrary.categories : ["General"]
             delegate: Rectangle {
-                width: catLabel.contentWidth + 24; height: 26; radius: 13
-                color: root.selectedCategory === modelData ? Theme.accentEmerald : (catMa.containsMouse ? "#1AFFFFFF" : "#0DFFFFFF")
+                width: catLabel.contentWidth + 28; height: 30; radius: 15
+                color: root.selectedCategory === modelData ? Theme.accentBlue : (catMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
                 Label {
                     id: catLabel; anchors.centerIn: parent; text: modelData.toUpperCase()
-                    color: "white"; font.bold: true; font.pixelSize: 9; font.letterSpacing: 0.5
+                    color: "white"; font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.5
                 }
                 MouseArea {
                     id: catMa; anchors.fill: parent; hoverEnabled: true
@@ -390,18 +520,18 @@ Item {
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 15; spacing: 8
             Rectangle {
-                width: 22; height: 22; radius: 6; color: backMa.containsMouse ? "#1AFFFFFF" : "transparent"
-                Label { anchors.centerIn: parent; text: "‹"; color: "white"; font.pixelSize: 14; font.bold: true }
+                width: 22; height: 22; radius: Theme.radiusSm; color: backMa.containsMouse ? Theme.surfaceHover : "transparent"
+                Label { anchors.centerIn: parent; text: "‹"; color: Theme.textPrimary; font.pixelSize: 14; font.bold: true }
                 MouseArea { id: backMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectedPinFolderId = "" }
             }
             Label {
                 text: MediaFlowBackend && MediaFlowBackend.pinnedFolders ? MediaFlowBackend.pinnedFolders.nameForFolder(root.selectedPinFolderId).toUpperCase() : ""
-                color: "white"; font.bold: true; font.pixelSize: 10; font.letterSpacing: 1
+                color: Theme.textPrimary; font.bold: true; font.pixelSize: Theme.textSm; font.letterSpacing: 1
             }
             Item { Layout.fillWidth: true }
             PillButton {
                 text: "ADD FILES"; iconName: "plus"; accentColor: Theme.accentBlue
-                implicitHeight: 24; implicitWidth: 96; font.pixelSize: 8
+                implicitHeight: 26; implicitWidth: 100; font.pixelSize: Theme.textXs
                 onClicked: MediaFlowBackend.browseAndAddFilesToPinnedFolder(root.selectedPinFolderId)
             }
             Rectangle {
@@ -583,14 +713,14 @@ Item {
                 Column {
                     anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.margins: 12; spacing: 2
                     Label {
-                        text: model.name.toUpperCase(); color: "white"
-                        font.bold: true; font.pixelSize: 11; width: assetCard.width - 24; elide: Text.ElideRight
+                        text: model.name.toUpperCase(); color: Theme.textPrimary
+                        font.bold: true; font.pixelSize: Theme.textSm; width: assetCard.width - 24; elide: Text.ElideRight
                     }
                     Row {
                         spacing: 4
                         BroadcastIcon { anchors.verticalCenter: parent.verticalCenter; name: model.type; color: Theme.textDim; iconSize: 10 }
-                        Label { text: model.type.toUpperCase(); color: Theme.textDim; font.pixelSize: 8; font.bold: true }
-                        Label { text: " • " + model.category.toUpperCase(); color: Theme.textFaint; font.pixelSize: 8; font.bold: true }
+                        Label { text: model.type.toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.textXs; font.bold: true }
+                        Label { text: " • " + model.category.toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.textXs; font.bold: true }
                     }
                 }
 

@@ -19,7 +19,7 @@ Dialog {
     property string cancelText: "CANCEL"
     property color acceptColor: Theme.accentBlue
 
-    background: Rectangle { color: "#1a1a1e"; radius: Theme.radiusLg; border.color: "#333" }
+    background: Rectangle { color: Theme.panelBg; radius: Theme.radiusLg; border.color: Theme.borderColor }
 
     header: Item {
         implicitHeight: 50

@@ -11,6 +11,7 @@
 #include "MediaLibraryModel.h"
 #include "MeetingScheduleModel.h"
 #include "TimerController.h"
+#include "ThemeSettings.h"
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <shlobj.h>
@@ -184,6 +185,7 @@ int main(int argc, char *argv[])
 
     BroadcastController controller(&engine);
     TimerController timerController;
+    ThemeSettings themeSettings;
 
     bool outputsShutdown = false;
     const auto shutdownOutputs = [&controller, &timerController, &outputsShutdown]() {
@@ -203,6 +205,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("MediaFlowBackend"), &controller);
     engine.rootContext()->setContextProperty(QStringLiteral("TimerBackend"), &timerController);
     engine.rootContext()->setContextProperty(QStringLiteral("BgmStore"), controller.bgmStore());
+    engine.rootContext()->setContextProperty(QStringLiteral("AppearanceSettings"), &themeSettings);
 
     QObject::connect(&engine, &QQmlApplicationEngine::quit, &app, [&app]() {
         qCritical() << "engine.quit signal fired — QML called Qt.quit() or engine.exit(). Shutting down.";

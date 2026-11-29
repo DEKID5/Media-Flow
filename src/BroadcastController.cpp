@@ -1245,13 +1245,20 @@ QVariantList BroadcastController::availableScreens() const
 {
     QVariantList result;
     const QList<QScreen *> screens = QGuiApplication::screens();
+    QScreen *primary = QGuiApplication::primaryScreen();
     for (int i = 0; i < screens.size(); ++i) {
         QVariantMap m;
         m.insert("index", i);
         QScreen *s = screens.at(i);
         QString label = s->name();
         if (label.isEmpty()) label = tr("Display %1").arg(i + 1);
-        m.insert("name", QStringLiteral("%1 (%2×%3)").arg(label).arg(s->geometry().width()).arg(s->geometry().height()));
+        const QString resolution = QStringLiteral("%1 \u00d7 %2")
+                                       .arg(s->geometry().width())
+                                       .arg(s->geometry().height());
+        m.insert("name", QStringLiteral("%1 (%2\u00d7%3)").arg(label).arg(s->geometry().width()).arg(s->geometry().height()));
+        m.insert("shortName", tr("Display %1").arg(i + 1));
+        m.insert("resolution", resolution);
+        m.insert("isPrimary", s == primary);
         result << m;
     }
     return result;

@@ -28,9 +28,9 @@ Popup {
 
     Overlay.modal: Rectangle { color: "#BD000000" }
     background: Rectangle {
-        color: "#0C0E14"
+        color: Theme.panelBg
         radius: 14
-        border.color: "#2C3140"
+        border.color: Theme.borderColor
         border.width: 1
     }
 
@@ -48,6 +48,7 @@ Popup {
 
     readonly property var navItems: [
         { label: "Displays", icon: "screen" },
+        { label: "Appearance", icon: "settings" },
         { label: "Audio", icon: "music" },
         { label: "Webcam", icon: "webcam" },
         { label: "Shortcuts", icon: "bolt" },
@@ -106,8 +107,8 @@ Popup {
 
                 Rectangle {
                     width: 30; height: 30; radius: 8
-                    color: closeMa.containsMouse ? "#1E222E" : "#13161F"
-                    border.color: closeMa.containsMouse ? "#383F52" : "#252936"
+                    color: closeMa.containsMouse ? Theme.surfaceHover : Theme.panelBgDark
+                    border.color: Theme.borderColor
                     border.width: 1
                     BroadcastIcon { anchors.centerIn: parent; name: "close"; iconSize: 11; color: Theme.textSecondary }
                     MouseArea {
@@ -124,7 +125,7 @@ Popup {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: 1
-                color: "#1F2430"
+                color: Theme.borderColor
             }
         }
 
@@ -138,7 +139,7 @@ Popup {
             Rectangle {
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
-                color: "#090B10"
+                color: Theme.panelBgDark
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -155,8 +156,8 @@ Popup {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
                             radius: 8
-                            color: active ? "#172542" : (navMa.containsMouse ? "#141722" : "transparent")
-                            border.color: active ? "#3B82F6" : "transparent"
+                            color: active ? Theme.accentSurface : (navMa.containsMouse ? Theme.surfaceHover : "transparent")
+                            border.color: active ? Theme.accentBlue : "transparent"
                             border.width: 1
                             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -169,7 +170,7 @@ Popup {
                                 BroadcastIcon {
                                     name: modelData.icon
                                     iconSize: 13
-                                    color: active ? "#60A5FA" : (navMa.containsMouse ? Theme.textPrimary : Theme.textSecondary)
+                                    color: active ? Theme.accentBlue : (navMa.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                                 }
 
                                 Label {
@@ -198,7 +199,7 @@ Popup {
                     Rectangle {
                         Layout.fillWidth: true
                         height: 1
-                        color: "#1B202C"
+                        color: Theme.borderColor
                         Layout.bottomMargin: 6
                     }
 
@@ -218,7 +219,7 @@ Popup {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     width: 1
-                    color: "#1F2430"
+                    color: Theme.borderColor
                 }
             }
 
@@ -237,26 +238,277 @@ Popup {
                             color: Theme.textDim; font.pixelSize: Theme.textSm; wrapMode: Text.WordWrap; Layout.fillWidth: true
                         }
 
-                        Label { text: "Extended Feed"; color: Theme.textPrimary; font.pixelSize: Theme.textSm; font.bold: true; Layout.topMargin: 4 }
-                        ScreenPicker {
-                            currentValue: (MediaFlowBackend || {}).extendedFeedScreenIndex
+                        Label { text: "Extended Feed"; color: Theme.textPrimary; font.pixelSize: Theme.textSm; font.bold: true; Layout.topMargin: 6 }
+                        ScreenGridPicker {
+                            currentValue: (MediaFlowBackend || {}).extendedFeedScreenIndex !== undefined
+                                          ? MediaFlowBackend.extendedFeedScreenIndex : -1
+                            selectionColor: Theme.accentBlue
+                            useCheckBadge: false
                             onValueChosen: (index) => { MediaFlowBackend.extendedFeedScreenIndex = index }
                         }
 
-                        Label { text: "Timer (full-screen mode)"; color: Theme.textPrimary; font.pixelSize: Theme.textSm; font.bold: true; Layout.topMargin: 8 }
+                        Label { text: "Timer (full-screen mode)"; color: Theme.textPrimary; font.pixelSize: Theme.textSm; font.bold: true; Layout.topMargin: 10 }
                         Label {
                             text: "Pick the exact screen the full-screen timer should always use."
                             color: Theme.textDim; font.pixelSize: Theme.textXs; wrapMode: Text.WordWrap; Layout.fillWidth: true
                         }
-                        ScreenPicker {
+                        ScreenGridPicker {
                             allowAutomatic: false
-                            currentValue: (MediaFlowBackend || {}).timerScreenIndex
+                            currentValue: (MediaFlowBackend || {}).timerScreenIndex !== undefined
+                                          ? MediaFlowBackend.timerScreenIndex : -1
+                            selectionColor: Theme.accentEmerald
+                            useCheckBadge: true
                             onValueChosen: (index) => { MediaFlowBackend.timerScreenIndex = index }
                         }
                     }
                 }
 
-                // ── 1: Audio ──
+                // ── 1: Appearance ──
+                SettingsPage {
+                    SettingsCard {
+                        Label {
+                            text: "APPEARANCE"
+                            color: Theme.textSecondary
+                            font.bold: true
+                            font.pixelSize: Theme.textXs
+                            font.letterSpacing: 1
+                        }
+                        Label {
+                            text: "Choose a coordinated color set for the operator interface. Your choice is saved on this device."
+                            color: Theme.textDim
+                            font.pixelSize: Theme.textSm
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Repeater {
+                            model: Theme.presets
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool selected: Theme.currentPreset === modelData.id
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 68
+                                radius: Theme.radius
+                                color: selected ? Theme.accentSurface : Theme.panelBgDark
+                                border.color: selected ? Theme.accentBlue : Theme.borderColor
+                                border.width: selected ? 2 : 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    spacing: 12
+
+                                    Row {
+                                        spacing: 5
+                                        Layout.preferredWidth: 48
+                                        Rectangle {
+                                            width: 14; height: 28; radius: 7
+                                            color: modelData.background
+                                            border.color: Theme.panelBorderStrong
+                                        }
+                                        Rectangle {
+                                            width: 14; height: 28; radius: 7
+                                            color: modelData.panel
+                                            border.color: Theme.panelBorderStrong
+                                        }
+                                        Rectangle {
+                                            width: 14; height: 28; radius: 7
+                                            color: modelData.accent
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 3
+                                        Label {
+                                            text: modelData.name
+                                            color: Theme.textPrimary
+                                            font.bold: true
+                                            font.pixelSize: Theme.textSm
+                                        }
+                                        Label {
+                                            text: modelData.description
+                                            color: Theme.textDim
+                                            font.pixelSize: Theme.textXs
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    Label {
+                                        visible: selected
+                                        text: "SELECTED"
+                                        color: Theme.accentBlue
+                                        font.bold: true
+                                        font.pixelSize: Theme.textXs
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Theme.setPreset(modelData.id)
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 74
+                            radius: Theme.radius
+                            color: Theme.surfaceCard
+                            border.color: Theme.borderColor
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 10
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: Theme.radiusSm
+                                    color: Theme.panelBgDark
+                                    border.color: Theme.panelBorder
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 8
+                                        Rectangle {
+                                            width: 9; height: 9; radius: 5
+                                            color: Theme.accentBlue
+                                        }
+                                        Label {
+                                            text: "SELECTED ACCENT"
+                                            color: Theme.textSecondary
+                                            font.pixelSize: Theme.textXs
+                                            font.bold: true
+                                            font.letterSpacing: 0.6
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.preferredWidth: 78
+                                    Layout.fillHeight: true
+                                    radius: Theme.radiusSm
+                                    color: Theme.accentBlue
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: "BUTTON"
+                                        color: "white"
+                                        font.pixelSize: Theme.textXs
+                                        font.bold: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsCard {
+                        Label {
+                            text: "FONT SIZE"
+                            color: Theme.textSecondary
+                            font.bold: true
+                            font.pixelSize: Theme.textXs
+                            font.letterSpacing: 1
+                        }
+                        Label {
+                            text: "Adjust text size across the operator interface. Changes apply immediately and are saved on this device."
+                            color: Theme.textDim
+                            font.pixelSize: Theme.textSm
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Repeater {
+                                model: Theme.fontSizes
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool selected: Theme.currentFontSize === modelData.id
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 82
+                                    radius: Theme.radius
+                                    color: selected ? Theme.accentSurface : (fontHover.containsMouse ? Theme.surfaceHover : Theme.panelBgDark)
+                                    border.color: selected ? Theme.accentBlue : Theme.borderColor
+                                    border.width: selected ? 2 : 1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    ColumnLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 4
+
+                                        Label {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: "Aa"
+                                            color: selected ? Theme.accentBlue : Theme.textPrimary
+                                            font.bold: true
+                                            font.pixelSize: Math.round(16 * modelData.scale)
+                                        }
+                                        Label {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: modelData.name
+                                            color: Theme.textPrimary
+                                            font.bold: selected
+                                            font.pixelSize: Theme.textSm
+                                        }
+                                        Label {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: modelData.badge
+                                            color: selected ? Theme.accentBlue : Theme.textDim
+                                            font.family: Theme.monoFont
+                                            font.pixelSize: Theme.textXs
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: fontHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Theme.setFontSize(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: previewCol.implicitHeight + 20
+                            radius: Theme.radiusSm
+                            color: Theme.panelBgDark
+                            border.color: Theme.panelBorder
+
+                            ColumnLayout {
+                                id: previewCol
+                                anchors.left: parent.left; anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 12; anchors.rightMargin: 12
+                                spacing: 2
+
+                                Label {
+                                    text: "Preview — Opening Song & Meeting Sequence"
+                                    color: Theme.textPrimary
+                                    font.bold: true
+                                    font.pixelSize: Theme.textMd
+                                }
+                                Label {
+                                    text: "Labels, track titles, and sequence items scale across the whole app."
+                                    color: Theme.textDim
+                                    font.pixelSize: Theme.textSm
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 2: Audio ──
                 SettingsPage {
                     SettingsCard {
                         Label { text: "AUDIO OUTPUT"; color: Theme.textSecondary; font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 1 }
@@ -316,7 +568,7 @@ Popup {
                             model: settingsRoot.shortcutActions
                             delegate: Rectangle {
                                 Layout.fillWidth: true; Layout.preferredHeight: 44
-                                radius: Theme.radiusSm; color: "#191C27"; border.color: "#262B38"; border.width: 1
+                                radius: Theme.radiusSm; color: Theme.surfaceCard; border.color: Theme.borderColor; border.width: 1
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10; spacing: 8
                                     Label { text: modelData.label; color: Theme.textPrimary; font.pixelSize: Theme.textMd; Layout.fillWidth: true }
@@ -376,7 +628,7 @@ Popup {
 
                             Rectangle {
                                 Layout.preferredWidth: 68; Layout.preferredHeight: 42
-                                radius: Theme.radiusSm; color: "#0B0D12"; border.color: "#282D3B"; border.width: 1
+                                radius: Theme.radiusSm; color: Theme.panelBgDark; border.color: Theme.borderColor; border.width: 1
                                 clip: true
                                 Image {
                                     anchors.fill: parent
@@ -452,7 +704,7 @@ Popup {
 
                             background: Rectangle {
                                 radius: 4
-                                color: "#1E222E"
+                                color: Theme.panelBgDark
                             }
                             contentItem: Item {
                                 Rectangle {
@@ -520,7 +772,7 @@ Popup {
                                 text: updateSection.updater ? updateSection.updater.releaseNotes : ""
                                 color: Theme.textSecondary
                                 font.pixelSize: Theme.textXs
-                                background: Rectangle { color: "#0B0D12"; radius: Theme.radiusSm; border.color: "#222633"; border.width: 1 }
+                                background: Rectangle { color: Theme.panelBgDark; radius: Theme.radiusSm; border.color: Theme.borderColor; border.width: 1 }
                             }
                         }
                     }
@@ -559,12 +811,12 @@ Popup {
                             model: (MediaFlowBackend || {}).getSupportedLanguages ? MediaFlowBackend.getSupportedLanguages() : []
                             delegate: Rectangle {
                                 Layout.fillWidth: true; Layout.preferredHeight: 40
-                                radius: Theme.radiusSm; color: "#191C27"; border.color: "#262B38"; border.width: 1
+                                radius: Theme.radiusSm; color: Theme.surfaceCard; border.color: Theme.borderColor; border.width: 1
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 8; spacing: 8
                                     Label { text: modelData.name; color: Theme.textPrimary; font.pixelSize: Theme.textMd; Layout.fillWidth: true }
                                     Rectangle {
-                                        width: 40; height: 22; radius: 11; color: "#0D0F16"; border.color: "#2A3040"
+                                        width: 40; height: 22; radius: 11; color: Theme.panelBgDark; border.color: Theme.borderColor
                                         Label { anchors.centerIn: parent; text: modelData.code; color: Theme.accentBlue; font.pixelSize: Theme.textXs; font.bold: true }
                                     }
                                     // Built-ins (from SongSearchUtils::supportedLanguages,
@@ -585,7 +837,7 @@ Popup {
 
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 68
-                            radius: Theme.radius; color: "#0D0F16"; border.color: "#262B38"; border.width: 1
+                            radius: Theme.radius; color: Theme.panelBgDark; border.color: Theme.borderColor; border.width: 1
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 10; spacing: 6
                                 RowLayout {
@@ -596,9 +848,9 @@ Popup {
                                         implicitHeight: 34
                                         leftPadding: 10
                                         placeholderText: "Language name (e.g. Ewe)"
-                                        placeholderTextColor: "#71717A"
+                                        placeholderTextColor: Theme.textDim
                                         color: Theme.textPrimary; font.pixelSize: Theme.textSm
-                                        background: Rectangle { color: "#181B25"; radius: Theme.radiusSm; border.color: nameField.activeFocus ? Theme.accentBlue : "#2A3040" }
+                                        background: Rectangle { color: Theme.surfaceInput; radius: Theme.radiusSm; border.color: nameField.activeFocus ? Theme.accentBlue : Theme.borderColor }
                                     }
                                     TextField {
                                         id: codeField
@@ -606,10 +858,10 @@ Popup {
                                         implicitHeight: 34
                                         leftPadding: 10
                                         placeholderText: "Code (e.g. Ew)"
-                                        placeholderTextColor: "#71717A"
+                                        placeholderTextColor: Theme.textDim
                                         maximumLength: 3
                                         color: Theme.textPrimary; font.pixelSize: Theme.textSm
-                                        background: Rectangle { color: "#181B25"; radius: Theme.radiusSm; border.color: codeField.activeFocus ? Theme.accentBlue : "#2A3040" }
+                                        background: Rectangle { color: Theme.surfaceInput; radius: Theme.radiusSm; border.color: codeField.activeFocus ? Theme.accentBlue : Theme.borderColor }
                                     }
                                     PillButton {
                                         text: "SAVE"; primary: true; accentColor: Theme.accentEmerald; implicitHeight: 34; implicitWidth: 74
@@ -648,7 +900,7 @@ Popup {
                                     Rectangle {
                                         visible: keyLabel.text.length > 0
                                         Layout.preferredWidth: keyLabel.implicitWidth + 12; Layout.preferredHeight: 18
-                                        radius: 6; color: "#0D0F16"; border.color: "#282D3B"
+                                        radius: 6; color: Theme.panelBgDark; border.color: Theme.borderColor
                                         Label {
                                             id: keyLabel
                                             anchors.centerIn: parent
@@ -819,8 +1071,8 @@ Popup {
                                 Layout.fillWidth: true
                                 implicitHeight: audioRow.implicitHeight + 14
                                 radius: Theme.radiusSm
-                                color: modelData.isCurrent ? "#0E1A2E" : "#0D1017"
-                                border.color: modelData.isCurrent ? "#2563EB" : "#1E2535"
+                                color: modelData.isCurrent ? Theme.accentSurface : Theme.panelBgDark
+                                border.color: modelData.isCurrent ? Theme.accentBlue : Theme.borderColor
                                 border.width: 1
 
                                 RowLayout {
@@ -833,7 +1085,7 @@ Popup {
                                     // Green dot = in use, grey = not in use
                                     Rectangle {
                                         width: 7; height: 7; radius: 4
-                                        color: modelData.isCurrent ? Theme.accentEmerald : "#2A2F3C"
+                                        color: modelData.isCurrent ? Theme.accentBlue : Theme.borderColor
                                     }
 
                                     Label {
@@ -848,13 +1100,13 @@ Popup {
                                     Rectangle {
                                         visible: modelData.isDefault
                                         implicitWidth: defaultBadge.implicitWidth + 10; implicitHeight: 18
-                                        radius: 4; color: "#16213A"
-                                        border.color: "#1D4ED8"; border.width: 1
+                                        radius: 4; color: Theme.accentSurface
+                                        border.color: Theme.accentBlue; border.width: 1
                                         Label {
                                             id: defaultBadge
                                             anchors.centerIn: parent
                                             text: "SYS DEFAULT"
-                                            color: "#60A5FA"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 0.5
+                                            color: Theme.accentBlue; font.pixelSize: 9; font.bold: true; font.letterSpacing: 0.5
                                         }
                                     }
                                     Rectangle {
@@ -901,13 +1153,13 @@ Popup {
                                 readOnly: true
                                 wrapMode: TextEdit.NoWrap
                                 text: diagnosticsPage.diagData.logTail || "(No log loaded — click Refresh)"
-                                color: "#8BA3C4"
+                                color: Theme.textSecondary
                                 font.family: Theme.monoFont
                                 font.pixelSize: 10
                                 background: Rectangle {
-                                    color: "#07090E"
+                                    color: Theme.panelBgDark
                                     radius: Theme.radiusSm
-                                    border.color: "#1A1F2C"
+                                    border.color: Theme.borderColor
                                     border.width: 1
                                 }
                                 // Auto-scroll to the bottom whenever log text is updated.
@@ -961,8 +1213,8 @@ Popup {
         Layout.fillWidth: true
         implicitHeight: cardLayout.implicitHeight + 32
         radius: Theme.radiusLg
-        color: "#13161F"
-        border.color: "#252936"
+        color: Theme.surfaceCard
+        border.color: Theme.borderColor
         border.width: 1
 
         ColumnLayout {
@@ -975,7 +1227,7 @@ Popup {
         }
     }
 
-    component ScreenPicker: Rectangle {
+    component ScreenGridPicker: Flow {
         id: pickerRoot
         property int currentValue: -1
         // Extended Feed keeps "Automatic" as a sensible default; the
@@ -983,32 +1235,202 @@ Popup {
         // unattended guess there can land the countdown on the wrong
         // screen with no visual cue anything's wrong.
         property bool allowAutomatic: true
+        property color selectionColor: Theme.accentBlue
+        property bool useCheckBadge: false
         signal valueChosen(int index)
 
-        Layout.fillWidth: true; Layout.preferredHeight: 42
-        radius: Theme.radius; color: "#181B25"; border.color: "#2A3040"; border.width: 1
+        Layout.fillWidth: true
+        spacing: 10
 
-        DarkComboBox {
-            id: combo
-            anchors.fill: parent; anchors.margins: 4
-            textLeftPadding: 8
-            fontPixelSize: Theme.textMd
-            fontBold: false
-            placeholderLabel: pickerRoot.allowAutomatic ? "Automatic (recommended)" : "Choose a screen\u2026"
-            textRole: "label"
-            model: {
-                let list = pickerRoot.allowAutomatic ? [{ index: -1, label: "Automatic (recommended)" }] : []
-                let screens = (MediaFlowBackend || {}).availableScreens ? MediaFlowBackend.availableScreens() : []
-                for (let i = 0; i < screens.length; i++)
-                    list.push({ index: screens[i].index, label: settingsRoot.formatDisplayName(screens[i].name) })
-                return list
+        readonly property var screenItems: {
+            // Reference hasSecondaryScreen so connecting/disconnecting a monitor refreshes the grid.
+            const _watch = (MediaFlowBackend || {}).hasSecondaryScreen
+            let list = pickerRoot.allowAutomatic
+                ? [{ index: -1, isAuto: true, shortName: "Automatic", resolution: "Best secondary", isPrimary: false }]
+                : []
+            const screens = (MediaFlowBackend || {}).availableScreens ? MediaFlowBackend.availableScreens() : []
+            for (let i = 0; i < screens.length; i++) {
+                list.push({
+                    index: screens[i].index,
+                    isAuto: false,
+                    shortName: screens[i].shortName || settingsRoot.formatDisplayName(screens[i].name),
+                    resolution: screens[i].resolution || "",
+                    isPrimary: !!screens[i].isPrimary
+                })
             }
-            Component.onCompleted: {
-                for (let i = 0; i < model.length; i++) {
-                    if (model[i].index === pickerRoot.currentValue) { currentIndex = i; break }
+            return list
+        }
+
+        Repeater {
+            model: pickerRoot.screenItems
+            delegate: Rectangle {
+                id: tile
+                required property var modelData
+                readonly property bool selected: pickerRoot.currentValue === modelData.index
+                readonly property color tintBg: Qt.rgba(pickerRoot.selectionColor.r, pickerRoot.selectionColor.g, pickerRoot.selectionColor.b, 0.14)
+
+                width: 124
+                height: 122
+                radius: Theme.radius
+                color: selected ? tintBg : (tileMa.containsMouse ? Theme.surfaceHover : Theme.panelBgDark)
+                border.color: selected ? pickerRoot.selectionColor : (tileMa.containsMouse ? Theme.panelBorderStrong : Theme.borderColor)
+                border.width: selected ? 2 : 1
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                // Top-right badge: SELECTED pill, emerald check dot, or PRIMARY tag
+                Rectangle {
+                    visible: tile.selected && !pickerRoot.useCheckBadge
+                    anchors.top: parent.top; anchors.right: parent.right
+                    anchors.margins: 8
+                    height: 16; width: selLbl.implicitWidth + 10; radius: 8
+                    color: Qt.rgba(pickerRoot.selectionColor.r, pickerRoot.selectionColor.g, pickerRoot.selectionColor.b, 0.22)
+                    Label {
+                        id: selLbl
+                        anchors.centerIn: parent
+                        text: "SELECTED \u2022"
+                        color: pickerRoot.selectionColor
+                        font.pixelSize: 8; font.bold: true; font.letterSpacing: 0.4
+                    }
+                }
+
+                Rectangle {
+                    visible: tile.selected && pickerRoot.useCheckBadge
+                    anchors.top: parent.top; anchors.right: parent.right
+                    anchors.margins: 8
+                    width: 18; height: 18; radius: 9
+                    color: pickerRoot.selectionColor
+                    BroadcastIcon {
+                        anchors.centerIn: parent
+                        name: "check"
+                        iconSize: 10
+                        color: "#FFFFFF"
+                    }
+                }
+
+                Rectangle {
+                    visible: !tile.selected && tile.modelData.isPrimary
+                    anchors.top: parent.top; anchors.right: parent.right
+                    anchors.margins: 8
+                    height: 16; width: priLbl.implicitWidth + 10; radius: 6
+                    color: Theme.surfaceRaised
+                    border.color: Theme.borderColor; border.width: 1
+                    Label {
+                        id: priLbl
+                        anchors.centerIn: parent
+                        text: "PRIMARY"
+                        color: Theme.textSecondary
+                        font.pixelSize: 8; font.bold: true; font.letterSpacing: 0.4
+                    }
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: 24
+                    anchors.bottomMargin: 10
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 4
+
+                    // Monitor silhouette icon with display number (or dashed auto icon)
+                    Item {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: 58; height: 44
+
+                        Canvas {
+                            id: monCanvas
+                            anchors.fill: parent
+                            property bool isAuto: tile.modelData.isAuto
+                            property bool isSel: tile.selected
+                            property color strokeCol: isSel ? Theme.textPrimary : Theme.textSecondary
+                            onIsSelChanged: requestPaint()
+                            onStrokeColChanged: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.strokeStyle = strokeCol
+                                ctx.lineWidth = 2
+                                ctx.lineCap = "round"
+                                ctx.lineJoin = "round"
+
+                                const bx = 5, by = 3, bw = width - 10, bh = 31, r = 4
+                                ctx.beginPath()
+                                if (isAuto && ctx.setLineDash)
+                                    ctx.setLineDash([4, 3])
+                                else if (ctx.setLineDash)
+                                    ctx.setLineDash([])
+                                ctx.moveTo(bx + r, by)
+                                ctx.lineTo(bx + bw - r, by)
+                                ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r)
+                                ctx.lineTo(bx + bw, by + bh - r)
+                                ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - r, by + bh)
+                                ctx.lineTo(bx + r, by + bh)
+                                ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r)
+                                ctx.lineTo(bx, by + r)
+                                ctx.quadraticCurveTo(bx, by, bx + r, by)
+                                ctx.stroke()
+
+                                // Stand neck & base
+                                if (ctx.setLineDash) ctx.setLineDash([])
+                                ctx.beginPath()
+                                ctx.moveTo(width / 2, by + bh)
+                                ctx.lineTo(width / 2, by + bh + 5)
+                                ctx.moveTo(width / 2 - 11, by + bh + 6)
+                                ctx.lineTo(width / 2 + 11, by + bh + 6)
+                                ctx.stroke()
+                            }
+                        }
+
+                        Label {
+                            visible: !tile.modelData.isAuto
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -4
+                            text: String(tile.modelData.index + 1)
+                            color: tile.selected ? Theme.textPrimary : Theme.textSecondary
+                            font.pixelSize: 15
+                            font.bold: true
+                        }
+
+                        BroadcastIcon {
+                            visible: tile.modelData.isAuto
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -4
+                            name: "bolt"
+                            iconSize: 15
+                            color: tile.selected ? pickerRoot.selectionColor : Theme.textSecondary
+                        }
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: tile.modelData.shortName
+                        color: tile.selected ? Theme.textPrimary : Theme.textSecondary
+                        font.pixelSize: Theme.textSm
+                        font.bold: tile.selected || !tile.modelData.isAuto
+                        elide: Text.ElideRight
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: tile.modelData.resolution
+                        color: tile.selected && tile.modelData.isAuto ? pickerRoot.selectionColor : Theme.textDim
+                        font.family: tile.modelData.isAuto ? Theme.sansFont : Theme.monoFont
+                        font.pixelSize: Theme.textXs
+                        elide: Text.ElideRight
+                    }
+                }
+
+                MouseArea {
+                    id: tileMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: pickerRoot.valueChosen(tile.modelData.index)
                 }
             }
-            onActivated: (idx) => pickerRoot.valueChosen(model[idx].index)
         }
     }
 
@@ -1021,7 +1443,7 @@ Popup {
         signal deviceChosen(var device)
 
         Layout.fillWidth: true; Layout.preferredHeight: 42
-        radius: Theme.radius; color: "#181B25"; border.color: "#2A3040"; border.width: 1
+        radius: Theme.radius; color: Theme.surfaceInput; border.color: Theme.borderColor; border.width: 1
 
         DarkComboBox {
             id: camCombo
@@ -1059,7 +1481,7 @@ Popup {
         signal deviceChosen(string deviceId)
 
         Layout.fillWidth: true; Layout.preferredHeight: 42
-        radius: Theme.radius; color: "#181B25"; border.color: "#2A3040"; border.width: 1
+        radius: Theme.radius; color: Theme.surfaceInput; border.color: Theme.borderColor; border.width: 1
 
         DarkComboBox {
             id: audioCombo
@@ -1110,8 +1532,8 @@ Popup {
         }
 
         width: 96; height: 30; radius: Theme.radiusSm
-        color: listening ? Theme.accentBlue : "#12151E"
-        border.color: listening ? Theme.accentBlue : "#2D3342"
+        color: listening ? Theme.accentSurface : Theme.panelBgDark
+        border.color: listening ? Theme.accentBlue : Theme.borderColor
 
         Label {
             anchors.centerIn: parent
