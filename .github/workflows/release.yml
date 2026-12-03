@@ -64,8 +64,16 @@ jobs:
           - **Live appearance themes:** Switch between the preserved Default dark theme and Liquid Glass from Settings, with the selection retained across restarts.
           - **Consistent rounded UI:** Standardized panel, nested-card, control, and pill corners across the dashboard.
           - **Liquid Glass timer:** Added glass surfaces and ambient styling to the timer panel and dedicated full-screen timer.
-          - **Safer full-screen exit:** Exiting borderless full-screen returns to the windowed app instead of closing it.
+          - **Fullscreen controls and shutdown:** F11 enters borderless full-screen, Escape returns to windowed mode, and closing the app stops broadcasting and closes its output windows.
 
           SHA-256: ``$sha256``
           "@
-          gh release create $tag $installer --title "MediaFlow $tag" --notes $notes --latest --verify-tag
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --title "MediaFlow $tag" --notes $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw "Could not update release $tag" }
+            gh release upload $tag $installer --clobber
+          } else {
+            gh release create $tag $installer --title "MediaFlow $tag" --notes $notes --latest --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish installer for $tag" }
