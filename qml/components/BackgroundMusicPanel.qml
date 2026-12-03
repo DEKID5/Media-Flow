@@ -37,7 +37,7 @@ DockPanel {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 6
+                    radius: Theme.radius
                     color: parent.hovered ? "#1E293B" : "#151822"
                     border.color: parent.hovered ? Theme.accentBlue : "#283042"
                     border.width: 1
@@ -80,7 +80,7 @@ DockPanel {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 2
-            radius: 8
+            radius: Theme.radiusLg
             color: "#1A10B981"
             border.color: Theme.accentEmerald
             border.width: 2
@@ -110,7 +110,7 @@ DockPanel {
                 Layout.preferredWidth: 58
                 Layout.preferredHeight: 58
                 Layout.alignment: Qt.AlignVCenter
-                radius: 8
+                radius: Theme.radius
                 color: "#12141a"
                 border.color: (bgmPlayer || {}).isPlayingBgm ? "#1F4236" : "#222630"
                 border.width: 1
@@ -121,7 +121,7 @@ DockPanel {
                     anchors.centerIn: parent
                     width: 48
                     height: 48
-                    radius: 24
+                    radius: Theme.radiusPill
                     visible: ((bgmPlayer || {}).bgmCoverArt || "") === ""
                     gradient: Gradient {
                         GradientStop { position: 0; color: "#1c2b2a" }
@@ -143,7 +143,7 @@ DockPanel {
                         anchors.centerIn: parent
                         width: 14
                         height: 14
-                        radius: 7
+                        radius: Theme.radius
                         color: "#101e1d"
                         border.color: Theme.accentEmerald
                         border.width: 1
@@ -592,9 +592,12 @@ DockPanel {
                 }
 
                 background: Rectangle {
-                    radius: 7
-                    color: (bgmPlayer || {}).isPlayingBgm ? "#1d4ed8" : "#2563eb"
-                    border.color: (bgmPlayer || {}).isPlayingBgm ? "#3b82f6" : "#60a5fa"
+                    radius: Theme.radiusPill
+                    color: Theme.isLiquidGlass
+                        ? ((bgmPlayer || {}).isPlayingBgm ? Qt.rgba(0.15, 0.35, 0.88, 0.50) : Qt.rgba(0.15, 0.39, 0.92, 0.42))
+                        : ((bgmPlayer || {}).isPlayingBgm ? "#1d4ed8" : "#2563eb")
+                    border.color: Theme.isLiquidGlass ? "#9960A5FA"
+                        : ((bgmPlayer || {}).isPlayingBgm ? "#3b82f6" : "#60a5fa")
                     border.width: 1
                 }
 
@@ -654,9 +657,9 @@ DockPanel {
         hoverEnabled: true
 
         background: Rectangle {
-            radius: 7
-            color: control.active ? "#1E293B" : (control.hovered ? "#222634" : "#171922")
-            border.color: control.active ? Theme.accentBlue : (control.hovered ? "#3B4254" : "#242836")
+            radius: Theme.radius
+            color: control.active ? Theme.accentSurface : (control.hovered ? Theme.surfaceHover : Theme.panelBgDark)
+            border.color: control.active ? Theme.accentBlue : (control.hovered ? Theme.panelBorderStrong : Theme.panelBorder)
             border.width: 1
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         }

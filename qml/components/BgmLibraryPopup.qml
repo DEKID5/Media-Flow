@@ -176,7 +176,7 @@ Popup {
     Overlay.modal: Rectangle { color: "#B8000000" }
     background: Rectangle {
         color: "#101014"
-        radius: 18
+        radius: Theme.radiusXl
         border.color: "#292930"
         border.width: 1
     }
@@ -242,7 +242,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: parent.hovered ? "#27272f" : "#17171c"
                     border.color: "#2d2d35"
                 }
@@ -255,7 +255,7 @@ Popup {
             Layout.rightMargin: 22
             Layout.bottomMargin: 14
             Layout.preferredHeight: 84
-            radius: 12
+            radius: Theme.radiusLg
             color: "#16161c"
             border.color: (backend.isPlayingBgm || false) ? "#1E3B30" : "#24242c"
 
@@ -291,7 +291,7 @@ Popup {
                             anchors.centerIn: parent
                             width: 18
                             height: 18
-                            radius: 9
+                            radius: Theme.radius
                             color: Theme.accentEmerald
                         }
                         Rectangle {
@@ -425,7 +425,7 @@ Popup {
                         verticalAlignment: Text.AlignVCenter
                     }
                     background: Rectangle {
-                        radius: 9
+                        radius: Theme.radius
                         color: musicPopup.activeTab === modelData.tab ? "#25252d" : "transparent"
                         border.color: musicPopup.activeTab === modelData.tab ? "#393943" : "transparent"
                     }
@@ -445,7 +445,7 @@ Popup {
                 rightPadding: searchField.text.length > 0 ? 30 : 12
                 onTextChanged: searchDebounce.restart()
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: "#17171d"
                     border.color: searchField.activeFocus ? "#3B82F6" : "#2D313E"
                 }
@@ -532,7 +532,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: parent.hovered ? "#25252d" : "#17171d"
                     border.color: "#2D313E"
                 }
@@ -554,7 +554,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: parent.hovered ? "#1a3a30" : "#17241f"
                     border.color: "#24533f"
                 }
@@ -575,7 +575,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: parent.hovered ? "#1a3a30" : "#17241f"
                     border.color: "#24533f"
                 }
@@ -600,7 +600,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.radius
                     color: parent.hovered ? "#3B82F6" : "#2563EB"
                 }
             }
@@ -646,7 +646,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 6
+                    radius: Theme.radius
                     color: parent.hovered ? "#24242e" : "#17171d"
                     border.color: "#2e2e38"
                 }
@@ -675,7 +675,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 6
+                    radius: Theme.radius
                     color: parent.hovered ? "#2d1b1e" : "#1f1517"
                     border.color: "#3f2025"
                 }
@@ -699,7 +699,7 @@ Popup {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 6
+                    radius: Theme.radius
                     color: parent.hovered ? "#2d1b1e" : "transparent"
                     border.color: parent.hovered ? "#3f2025" : "transparent"
                 }
@@ -743,7 +743,7 @@ Popup {
                 required property var modelData
                 width: albumList.width - 14
                 height: 66
-                radius: 9
+                radius: Theme.radiusLg
                 color: albumMouse.containsMouse ? "#191B23" : "transparent"
                 border.color: albumMouse.containsMouse ? "#252936" : "transparent"
 
@@ -755,7 +755,7 @@ Popup {
                     Rectangle {
                         Layout.preferredWidth: 48
                         Layout.preferredHeight: 48
-                        radius: 8
+                        radius: Theme.radius
                         color: "#20242D"
                         clip: true
                         Image {
@@ -914,7 +914,7 @@ Popup {
                 }
                 width: trackList.width - 14
                 height: 58
-                radius: 9
+                radius: Theme.radiusLg
                 color: isCurrent ? "#172A24" : isKeyboardCurrent ? "#1E2532" : rowMouse.containsMouse ? "#191B23" : "transparent"
                 border.color: isCurrent ? "#265341" : (rowMouse.containsMouse ? "#252936" : "transparent")
                 border.width: 1
@@ -942,7 +942,7 @@ Popup {
                         id: artworkTile
                         Layout.preferredWidth: 40
                         Layout.preferredHeight: 40
-                        radius: 8
+                        radius: Theme.radius
                         gradient: Gradient {
                             GradientStop { position: 0; color: isCurrent ? "#0f766e" : "#253044" }
                             GradientStop { position: 1; color: "#111318" }
@@ -1057,7 +1057,7 @@ Popup {
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
-                            radius: 7
+                            radius: Theme.radius
                             color: parent.hovered ? "#252A38" : "#181B24"
                             border.color: parent.hovered ? Theme.accentBlue : "#282D3B"
                             border.width: 1
@@ -1074,7 +1074,7 @@ Popup {
                             implicitHeight: 20
                             x: parent.leftPadding
                             y: parent.height / 2 - height / 2
-                            radius: 6
+                            radius: Theme.radius
                             color: parent.checked ? "#10B981" : "#171922"
                             border.color: parent.checked ? "#10B981" : "#3E4556"
                             border.width: 1.5
@@ -1103,7 +1103,7 @@ Popup {
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
-                            radius: 7
+                            radius: Theme.radius
                             color: parent.hovered ? "#292932" : "transparent"
                         }
                     }
@@ -1122,7 +1122,7 @@ Popup {
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
-                            radius: 7
+                            radius: Theme.radius
                             color: parent.hovered ? "#301d20" : "transparent"
                         }
                     }
@@ -1184,7 +1184,7 @@ Popup {
 
         background: Rectangle {
             color: "#17171d"
-            radius: 14
+            radius: Theme.radiusXl
             border.color: "#34343d"
         }
 
@@ -1206,7 +1206,7 @@ Popup {
                 font.family: "Inter"
                 onAccepted: createPlaylistButton.clicked()
                 background: Rectangle {
-                    radius: 8
+                    radius: Theme.radius
                     color: "#101014"
                     border.color: playlistNameField.activeFocus ? "#3B82F6" : "#34343d"
                 }
@@ -1266,7 +1266,7 @@ Popup {
 
         background: Rectangle {
             color: "#17171d"
-            radius: 14
+            radius: Theme.radiusXl
             border.color: "#34343d"
         }
 
@@ -1304,7 +1304,7 @@ Popup {
                         verticalAlignment: Text.AlignVCenter
                     }
                     background: Rectangle {
-                        radius: 8
+                        radius: Theme.radius
                         color: Theme.accentRed
                     }
                 }

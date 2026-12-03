@@ -59,7 +59,19 @@ QtObject {
         console.warn("Ignoring unknown appearance preset:", presetId)
     }
 
+    readonly property bool isLiquidGlass: ThemeManager.isLiquidGlass
+
+    readonly property var liquidGlassPalette: ({
+        background: "#0B1020",
+        panel: "#801E2430",
+        panelDark: "#9E161B26",
+        border: "#29FFFFFF",
+        accent: "#60A5FA"
+    })
+
     readonly property var activePalette: {
+        if (isLiquidGlass)
+            return liquidGlassPalette
         for (let i = 0; i < presets.length; ++i) {
             if (presets[i].id === currentPreset)
                 return presets[i]
@@ -71,12 +83,12 @@ QtObject {
     readonly property color panelBg: activePalette.panel
     readonly property color panelBgDark: activePalette.panelDark
     readonly property color panelBorder: activePalette.border
-    readonly property color panelBorderStrong: "#33FFFFFF"
+    readonly property color panelBorderStrong: isLiquidGlass ? "#29FFFFFF" : "#33FFFFFF"
     readonly property color borderColor: activePalette.border
-    readonly property color surfaceHover: "#1AFFFFFF"
-    readonly property color surfaceRaised: "#0DFFFFFF"
+    readonly property color surfaceHover: isLiquidGlass ? "#26FFFFFF" : "#1AFFFFFF"
+    readonly property color surfaceRaised: isLiquidGlass ? "#351E2430" : "#0DFFFFFF"
     readonly property color surfaceCard: activePalette.panel
-    readonly property color surfaceInput: Qt.lighter(activePalette.panelDark, 1.35)
+    readonly property color surfaceInput: isLiquidGlass ? "#A6171D29" : Qt.lighter(activePalette.panelDark, 1.35)
     readonly property color accentSurface: Qt.rgba(accentBlue.r, accentBlue.g, accentBlue.b, 0.12)
     readonly property color accentBlue: activePalette.accent
     readonly property color accentEmerald: "#10B981"
@@ -89,10 +101,11 @@ QtObject {
     readonly property color textDim: "#6b7280"
     readonly property color textFaint: "#4b5563"
 
-    readonly property int radiusSm: 6
+    readonly property int radiusSm: 10
     readonly property int radius: 10
     readonly property int radiusLg: 12
     readonly property int radiusXl: 16
+    readonly property int radiusPill: 999
 
     readonly property int space1: 4
     readonly property int space2: 8

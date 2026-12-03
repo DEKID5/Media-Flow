@@ -8,7 +8,7 @@ Rectangle {
     width: 400
     height: 220
     color: Theme.panelBgDark
-    radius: Theme.radiusLg
+    radius: Theme.radiusXl
     border.color: Theme.panelBorder
     
     // Properties
@@ -129,7 +129,7 @@ Rectangle {
                 
                 // Link Button
                 Rectangle {
-                    width: 32; height: 32; radius: 8; color: "#10B981"
+                    width: 32; height: 32; radius: Theme.radius; color: "#10B981"
                     visible: searchResult.found
                     Label { anchors.centerIn: parent; text: "+"; color: "white"; font.bold: true; font.pixelSize: 16 }
                     MouseArea {

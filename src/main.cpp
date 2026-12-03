@@ -11,6 +11,7 @@
 #include "MediaLibraryModel.h"
 #include "MeetingScheduleModel.h"
 #include "TimerController.h"
+#include "ThemeManager.h"
 #include "ThemeSettings.h"
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -177,6 +178,8 @@ int main(int argc, char *argv[])
 
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 
+    ThemeManager themeManager;
+
     QQmlApplicationEngine engine;
     engine.addImportPath(QStringLiteral("qrc:/"));
 
@@ -205,6 +208,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("MediaFlowBackend"), &controller);
     engine.rootContext()->setContextProperty(QStringLiteral("TimerBackend"), &timerController);
     engine.rootContext()->setContextProperty(QStringLiteral("BgmStore"), controller.bgmStore());
+    engine.rootContext()->setContextProperty(QStringLiteral("ThemeManager"), &themeManager);
     engine.rootContext()->setContextProperty(QStringLiteral("AppearanceSettings"), &themeSettings);
 
     QObject::connect(&engine, &QQmlApplicationEngine::quit, &app, [&app]() {

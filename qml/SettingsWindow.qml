@@ -29,7 +29,7 @@ Popup {
     Overlay.modal: Rectangle { color: "#BD000000" }
     background: Rectangle {
         color: Theme.panelBg
-        radius: 14
+        radius: Theme.radiusXl
         border.color: Theme.borderColor
         border.width: 1
     }
@@ -106,7 +106,7 @@ Popup {
                 }
 
                 Rectangle {
-                    width: 30; height: 30; radius: 8
+                    width: 30; height: 30; radius: Theme.radius
                     color: closeMa.containsMouse ? Theme.surfaceHover : Theme.panelBgDark
                     border.color: Theme.borderColor
                     border.width: 1
@@ -155,7 +155,7 @@ Popup {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
-                            radius: 8
+                            radius: Theme.radius
                             color: active ? Theme.accentSurface : (navMa.containsMouse ? Theme.surfaceHover : "transparent")
                             border.color: active ? Theme.accentBlue : "transparent"
                             border.width: 1
@@ -281,6 +281,80 @@ Popup {
                             Layout.fillWidth: true
                         }
 
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            spacing: 12
+
+                            Label {
+                                text: "INTERFACE THEME"
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.textXs
+                                font.bold: true
+                                font.letterSpacing: 0.6
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: 206
+                                Layout.preferredHeight: 34
+                                radius: Theme.radiusPill
+                                color: Theme.surfaceRaised
+                                border.color: Theme.panelBorder
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.margins: 3
+                                    spacing: 2
+
+                                    Rectangle {
+                                        width: 77
+                                        height: parent.height
+                                        radius: Theme.radiusPill
+                                        color: !ThemeManager.isLiquidGlass ? Theme.accentBlue : "transparent"
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: "Default"
+                                            color: !ThemeManager.isLiquidGlass ? "white" : Theme.textSecondary
+                                            font.pixelSize: Theme.textXs
+                                            font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (ThemeManager.isLiquidGlass)
+                                                    ThemeManager.toggleTheme()
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 116
+                                        height: parent.height
+                                        radius: Theme.radiusPill
+                                        color: ThemeManager.isLiquidGlass ? Theme.accentBlue : "transparent"
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: "Liquid Glass"
+                                            color: ThemeManager.isLiquidGlass ? "white" : Theme.textSecondary
+                                            font.pixelSize: Theme.textXs
+                                            font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (!ThemeManager.isLiquidGlass)
+                                                    ThemeManager.toggleTheme()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Repeater {
                             model: Theme.presets
                             delegate: Rectangle {
@@ -304,17 +378,17 @@ Popup {
                                         spacing: 5
                                         Layout.preferredWidth: 48
                                         Rectangle {
-                                            width: 14; height: 28; radius: 7
+                                            width: 14; height: 28; radius: Theme.radiusPill
                                             color: modelData.background
                                             border.color: Theme.panelBorderStrong
                                         }
                                         Rectangle {
-                                            width: 14; height: 28; radius: 7
+                                            width: 14; height: 28; radius: Theme.radiusPill
                                             color: modelData.panel
                                             border.color: Theme.panelBorderStrong
                                         }
                                         Rectangle {
-                                            width: 14; height: 28; radius: 7
+                                            width: 14; height: 28; radius: Theme.radiusPill
                                             color: modelData.accent
                                         }
                                     }
@@ -823,7 +897,7 @@ Popup {
                                     // currently 6: English/Ewe/Twi/Ga/French/Spanish)
                                     // aren't deletable -- only user-added ones are.
                                     Rectangle {
-                                        width: 26; height: 26; radius: 6; color: "transparent"
+                                        width: 26; height: 26; radius: Theme.radius; color: "transparent"
                                         visible: index >= 6 // built-in count
                                         BroadcastIcon { anchors.centerIn: parent; name: "trash"; iconSize: 12; color: Theme.accentRed }
                                         MouseArea {
@@ -900,7 +974,7 @@ Popup {
                                     Rectangle {
                                         visible: keyLabel.text.length > 0
                                         Layout.preferredWidth: keyLabel.implicitWidth + 12; Layout.preferredHeight: 18
-                                        radius: 6; color: Theme.panelBgDark; border.color: Theme.borderColor
+                                        radius: Theme.radius; color: Theme.panelBgDark; border.color: Theme.borderColor
                                         Label {
                                             id: keyLabel
                                             anchors.centerIn: parent
@@ -1282,7 +1356,7 @@ Popup {
                     visible: tile.selected && !pickerRoot.useCheckBadge
                     anchors.top: parent.top; anchors.right: parent.right
                     anchors.margins: 8
-                    height: 16; width: selLbl.implicitWidth + 10; radius: 8
+                    height: 16; width: selLbl.implicitWidth + 10; radius: Theme.radiusPill
                     color: Qt.rgba(pickerRoot.selectionColor.r, pickerRoot.selectionColor.g, pickerRoot.selectionColor.b, 0.22)
                     Label {
                         id: selLbl
@@ -1311,7 +1385,7 @@ Popup {
                     visible: !tile.selected && tile.modelData.isPrimary
                     anchors.top: parent.top; anchors.right: parent.right
                     anchors.margins: 8
-                    height: 16; width: priLbl.implicitWidth + 10; radius: 6
+                    height: 16; width: priLbl.implicitWidth + 10; radius: Theme.radiusPill
                     color: Theme.surfaceRaised
                     border.color: Theme.borderColor; border.width: 1
                     Label {

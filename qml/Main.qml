@@ -55,6 +55,13 @@ ApplicationWindow {
         requestActivate()
     }
 
+    onClosing: function(close) {
+        if (borderlessFullScreen) {
+            close.accepted = false
+            Qt.callLater(function() { operatorRoot.toggleBorderlessFullScreen() })
+        }
+    }
+
     Shortcut {
         sequence: "F11"
         onActivated: operatorRoot.toggleBorderlessFullScreen()

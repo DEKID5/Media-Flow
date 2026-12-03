@@ -45,7 +45,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.bg
+        color: "transparent"
+        ThemeBackdrop { anchors.fill: parent }
     }
 
     // Global operator shortcuts -- a Shortcut item attaches to the nearest
@@ -97,6 +98,8 @@ Item {
             Layout.preferredHeight: 64
             color: Theme.panelBgDark
             border.color: Theme.panelBorder
+            radius: Theme.radiusXl
+            antialiasing: true
 
             RowLayout {
                 anchors.fill: parent
@@ -231,7 +234,7 @@ Item {
                     RowLayout {
                         anchors.fill: parent; anchors.margins: 4; spacing: 0
                         Rectangle {
-                            Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.radiusSm + 1
+                            Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.radiusSm
                             color: (MediaFlowBackend || {}).meetingType === "midweek" ? Theme.meetingAccent("midweek") : "transparent"
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Label {
@@ -244,7 +247,7 @@ Item {
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: (MediaFlowBackend || {}).setMeetingTypeStr("midweek") }
                         }
                         Rectangle {
-                            Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.radiusSm + 1
+                            Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.radiusSm
                             color: (MediaFlowBackend || {}).meetingType === "weekend" ? Theme.meetingAccent("weekend") : "transparent"
                             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                             Label {
@@ -383,8 +386,13 @@ Item {
                         Layout.minimumWidth: root.iconOnlyHeader ? 42 : 80
                         radius: Theme.radius
                         property bool isLive: (MediaFlowBackend || {}).isMeetingLive === true
-                        color: isLive ? "#2A1115" : (goLiveMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                        border.color: isLive ? Theme.accentRed : (goLiveMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
+                        color: isLive
+                            ? (Theme.isLiquidGlass ? Qt.rgba(0.94, 0.16, 0.20, 0.32) : "#2A1115")
+                            : (Theme.isLiquidGlass ? Qt.rgba(0.94, 0.25, 0.28, 0.14)
+                                                   : (goLiveMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised))
+                        border.color: isLive ? Theme.accentRed
+                            : (Theme.isLiquidGlass ? "#66EF4444"
+                                                   : (goLiveMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder))
                         border.width: isLive ? 1.5 : 1
                         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -424,7 +432,7 @@ Item {
 
                             Rectangle {
                                 visible: !root.compactHeader
-                                width: 16; height: 16; radius: 3
+                                width: 16; height: 16; radius: Theme.radiusSm
                                 color: goLiveBtn.isLive ? "#33EF4444" : "#22FFFFFF"
                                 border.color: goLiveBtn.isLive ? "#66EF4444" : "#33FFFFFF"; border.width: 1
                                 Label {
@@ -453,8 +461,13 @@ Item {
                         Layout.minimumWidth: root.iconOnlyHeader ? 42 : 82
                         radius: Theme.radius
                         property bool isZoomActive: (MediaFlowBackend || {}).vcamEnabled === true
-                        color: isZoomActive ? "#152E58" : (zoomMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                        border.color: isZoomActive ? "#3B82F6" : (zoomMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
+                        color: isZoomActive
+                            ? (Theme.isLiquidGlass ? Qt.rgba(0.15, 0.45, 0.95, 0.34) : "#152E58")
+                            : (Theme.isLiquidGlass ? Qt.rgba(0.15, 0.45, 0.95, 0.14)
+                                                   : (zoomMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised))
+                        border.color: isZoomActive ? "#3B82F6"
+                            : (Theme.isLiquidGlass ? "#663B82F6"
+                                                   : (zoomMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder))
                         border.width: isZoomActive ? 1.5 : 1
                         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -497,7 +510,7 @@ Item {
 
                             Rectangle {
                                 visible: !root.compactHeader
-                                width: 16; height: 16; radius: 3
+                                width: 16; height: 16; radius: Theme.radiusSm
                                 color: zoomBtn.isZoomActive ? "#333B82F6" : "#22FFFFFF"
                                 border.color: zoomBtn.isZoomActive ? "#663B82F6" : "#33FFFFFF"; border.width: 1
                                 Label {
@@ -526,8 +539,11 @@ Item {
                         Layout.minimumWidth: root.iconOnlyHeader ? 42 : 78
                         radius: Theme.radius
                         property bool camEnabled: (MediaFlowBackend || {}).webcamFallbackEnabled !== false
-                        color: !camEnabled ? "#251214" : (webcamMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                        border.color: !camEnabled ? Theme.accentRed : (webcamMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
+                        color: !camEnabled
+                            ? (Theme.isLiquidGlass ? Qt.rgba(0.94, 0.16, 0.20, 0.28) : "#251214")
+                            : (webcamMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
+                        border.color: !camEnabled ? Theme.accentRed
+                            : (webcamMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
                         border.width: !camEnabled ? 1.5 : 1
                         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -558,7 +574,7 @@ Item {
 
                             Rectangle {
                                 visible: !root.compactHeader
-                                width: 16; height: 16; radius: 3
+                                width: 16; height: 16; radius: Theme.radiusSm
                                 color: !webcamBtn.camEnabled ? "#33EF4444" : "#22FFFFFF"
                                 border.color: !webcamBtn.camEnabled ? "#66EF4444" : "#33FFFFFF"; border.width: 1
                                 Label {
@@ -590,8 +606,12 @@ Item {
                         Layout.minimumWidth: root.iconOnlyHeader ? 42 : 88
                         radius: Theme.radius
                         property bool isExtended: (MediaFlowBackend || {}).feedExtended === true
-                        color: isExtended ? Theme.accentBlue : (extMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                        border.color: isExtended ? "#60A5FA" : (extMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
+                        color: isExtended
+                            ? (Theme.isLiquidGlass ? Qt.rgba(0.15, 0.45, 0.95, 0.34) : Theme.accentBlue)
+                            : (Theme.isLiquidGlass ? Qt.rgba(0.15, 0.45, 0.95, 0.14)
+                                                   : (extMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised))
+                        border.color: isExtended ? "#60A5FA"
+                            : (extMa.containsMouse ? Theme.panelBorderStrong : Theme.panelBorder)
                         border.width: isExtended ? 1.5 : 1
                         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                         Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -622,7 +642,7 @@ Item {
 
                             Rectangle {
                                 visible: !root.compactHeader
-                                width: 16; height: 16; radius: 3
+                                width: 16; height: 16; radius: Theme.radiusSm
                                 color: audienceBtn.isExtended ? "#33FFFFFF" : "#22FFFFFF"
                                 border.color: audienceBtn.isExtended ? "#55FFFFFF" : "#33FFFFFF"; border.width: 1
                                 Label {
@@ -723,7 +743,7 @@ Item {
                     Layout.preferredWidth: 350
                     Layout.minimumWidth: 260
                     Rectangle {
-                        anchors.fill: parent; z: -1; color: Theme.panelBgDark; radius: Theme.radiusLg; border.color: Theme.panelBorder
+                        anchors.fill: parent; z: -1; color: Theme.panelBgDark; radius: Theme.radiusXl; border.color: Theme.panelBorder
                     }
                 }
 

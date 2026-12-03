@@ -59,9 +59,12 @@ jobs:
           $installer = "packaging/installer_output/MediaFlow-Setup-$version.exe"
           $sha256 = (Get-FileHash -Algorithm SHA256 $installer).Hash
           $notes = @"
-          ### Changes in $tag
+          ### What's New in $tag
 
-          - Reapplies the selected audio output when it is selected again or Windows re-enumerates audio devices, improving recovery when the default endpoint is refreshed.
+          - **Live appearance themes:** Switch between the preserved Default dark theme and Liquid Glass from Settings, with the selection retained across restarts.
+          - **Consistent rounded UI:** Standardized panel, nested-card, control, and pill corners across the dashboard.
+          - **Liquid Glass timer:** Added glass surfaces and ambient styling to the timer panel and dedicated full-screen timer.
+          - **Safer full-screen exit:** Exiting borderless full-screen returns to the windowed app instead of closing it.
 
           SHA-256: ``$sha256``
           "@

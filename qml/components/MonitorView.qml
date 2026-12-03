@@ -25,11 +25,12 @@ Rectangle {
     signal takeClicked()
     signal cutClicked()
 
-    color: "#0B0D12"
-    radius: 12
+    color: Theme.isLiquidGlass ? "#801E2430" : "#0B0D12"
+    radius: Theme.radiusXl
     border.color: isLive ? "#EF4444" : "#252936"
     border.width: isLive ? 2 : 1
     clip: true
+    antialiasing: true
 
     // =====================================================================
     //  DUAL-PLAYER A/B ARCHITECTURE
@@ -525,7 +526,7 @@ Rectangle {
     // Header badge
     Rectangle {
         anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 16; z: 20
-        width: badgeRow.width + 18; height: 24; radius: 6
+        width: badgeRow.width + 18; height: 24; radius: Theme.radiusPill
         color: isLive ? "#EF4444" : "#D9171B24"
         border.color: isLive ? "#FCA5A5" : "#2E3444"
         border.width: 1
@@ -633,7 +634,7 @@ Rectangle {
                 BroadcastIcon { name: "bolt"; iconSize: 11; color: Theme.accentRed }
                 Label { text: "CUT LIVE"; color: Theme.accentRed; font.pixelSize: Theme.textXs; font.bold: true }
                 Rectangle {
-                    width: 16; height: 16; radius: 3; color: "#26EF4444"
+                    width: 16; height: 16; radius: Theme.radiusSm; color: "#26EF4444"
                     border.color: "#66EF4444"; border.width: 1
                     Label {
                         anchors.centerIn: parent
@@ -661,7 +662,7 @@ Rectangle {
                 anchors.centerIn: parent; spacing: 6
                 Label { text: "TAKE LIVE"; color: "white"; font.pixelSize: Theme.textXs; font.bold: true }
                 Rectangle {
-                    width: 16; height: 16; radius: 3; color: "#22FFFFFF"
+                    width: 16; height: 16; radius: Theme.radiusSm; color: "#22FFFFFF"
                     border.color: "#44FFFFFF"; border.width: 1
                     Label {
                         anchors.centerIn: parent

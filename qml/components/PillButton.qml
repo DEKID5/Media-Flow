@@ -37,10 +37,14 @@ Button {
     background: Rectangle {
         implicitWidth: 100
         implicitHeight: 36
-        radius: control.customRadius
+        radius: Theme.isLiquidGlass ? Theme.radiusPill : control.customRadius
         
-        color: control.primary ? control.accentColor : (control.hovered ? "#1AFFFFFF" : "#0DFFFFFF")
-        border.color: control.primary ? "transparent" : (control.hovered ? control.accentColor : "#1AFFFFFF")
+        color: control.primary
+            ? (Theme.isLiquidGlass ? Qt.rgba(control.accentColor.r, control.accentColor.g, control.accentColor.b, 0.30) : control.accentColor)
+            : (control.hovered ? Theme.surfaceHover : Theme.surfaceRaised)
+        border.color: control.primary
+            ? (Theme.isLiquidGlass ? Qt.rgba(control.accentColor.r, control.accentColor.g, control.accentColor.b, 0.75) : "transparent")
+            : (control.hovered ? control.accentColor : Theme.panelBorder)
         border.width: 1
         
         Behavior on color { ColorAnimation { duration: 150 } }

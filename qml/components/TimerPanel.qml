@@ -13,9 +13,13 @@ DockPanel {
     headerTrailing: Rectangle {
         width: 78
         height: 22
-        radius: 11
-        color: TimerBackend.isStaged ? "#132C22" : "#151821"
-        border.color: TimerBackend.isStaged ? "#23523E" : "#272C3A"
+        radius: Theme.radiusPill
+        color: TimerBackend.isStaged
+            ? (Theme.isLiquidGlass ? "#4034D399" : "#132C22")
+            : (Theme.isLiquidGlass ? "#40232C3C" : "#151821")
+        border.color: TimerBackend.isStaged
+            ? (Theme.isLiquidGlass ? "#8034D399" : "#23523E")
+            : (Theme.isLiquidGlass ? "#40FFFFFF" : "#272C3A")
         border.width: 1
 
         Row {
@@ -122,7 +126,12 @@ DockPanel {
                     font.bold: true
                     font.letterSpacing: -1.5
                     color: "#ffffff"
-                    background: Rectangle { color: "transparent" }
+                    background: Rectangle {
+                        color: Theme.isLiquidGlass ? "#801E2430" : "transparent"
+                        radius: Theme.radius
+                        border.color: Theme.isLiquidGlass ? "#29FFFFFF" : "transparent"
+                        border.width: Theme.isLiquidGlass ? 1 : 0
+                    }
                     // Accepts "MM:SS", "M", or plain seconds/minutes -- kept
                     // forgiving since this is a quick operator entry field,
                     // not a strict form. Invalid input just cancels the edit.
@@ -184,9 +193,11 @@ DockPanel {
                 ]
                 delegate: Rectangle {
                     required property var modelData
-                    width: 42; height: 22; radius: 6
-                    color: presetMa.containsMouse ? "#232838" : "#151821"
-                    border.color: presetMa.containsMouse ? Theme.accentBlue : "#282D3B"
+                    width: 42; height: 22; radius: Theme.isLiquidGlass ? Theme.radiusPill : Theme.radius
+                    color: Theme.isLiquidGlass
+                        ? (presetMa.containsMouse ? "#403B82F6" : "#30232C3C")
+                        : (presetMa.containsMouse ? "#232838" : "#151821")
+                    border.color: presetMa.containsMouse ? Theme.accentBlue : (Theme.isLiquidGlass ? "#40FFFFFF" : "#282D3B")
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -242,13 +253,15 @@ DockPanel {
                     width: scaleSlider.availableWidth
                     height: 4
                     radius: 2
-                    color: "#252833"
+                    color: Theme.isLiquidGlass ? "#401E2430" : "#252833"
 
                     Rectangle {
                         width: scaleSlider.visualPosition * parent.width
                         height: parent.height
                         radius: 2
-                        color: scaleSlider.hovered || scaleSlider.pressed ? "#60A5FA" : Theme.accentBlue
+                        color: scaleSlider.hovered || scaleSlider.pressed
+                            ? (Theme.isLiquidGlass ? "#A060A5FA" : "#60A5FA")
+                            : Theme.accentBlue
                     }
                 }
 
@@ -259,7 +272,8 @@ DockPanel {
                     height: width
                     radius: width / 2
                     color: "#F8FAFC"
-                    border.color: scaleSlider.hovered || scaleSlider.pressed ? Theme.accentBlue : "#64748B"
+                    border.color: scaleSlider.hovered || scaleSlider.pressed
+                        ? Theme.accentBlue : (Theme.isLiquidGlass ? "#80FFFFFF" : "#64748B")
                     border.width: 1.5
                     Behavior on width { NumberAnimation { duration: 100 } }
                 }
@@ -305,9 +319,13 @@ DockPanel {
 
                 background: Rectangle {
                     readonly property bool activeState: TimerBackend.state === TimerBackend.Running || TimerBackend.state === TimerBackend.Overtime
-                    radius: 8
-                    color: activeState ? "#F59E0B" : "#10B981"
-                    border.color: activeState ? "#FBBF24" : "#34D399"
+                    radius: Theme.isLiquidGlass ? Theme.radiusPill : Theme.radius
+                    color: Theme.isLiquidGlass
+                        ? (activeState ? Qt.rgba(0.96, 0.62, 0.04, 0.42) : Qt.rgba(0.06, 0.72, 0.50, 0.42))
+                        : (activeState ? "#F59E0B" : "#10B981")
+                    border.color: Theme.isLiquidGlass
+                        ? (activeState ? "#B3FBBF24" : "#B334D399")
+                        : (activeState ? "#FBBF24" : "#34D399")
                     border.width: 1
                 }
 
@@ -392,8 +410,10 @@ DockPanel {
 
         background: Rectangle {
             radius: 17
-            color: control.hovered ? "#202534" : "#151822"
-            border.color: control.hovered ? Theme.accentBlue : "#2A2F3D"
+            color: Theme.isLiquidGlass
+                ? (control.hovered ? "#603B82F6" : "#40232C3C")
+                : (control.hovered ? "#202534" : "#151822")
+            border.color: control.hovered ? Theme.accentBlue : (Theme.isLiquidGlass ? "#40FFFFFF" : "#2A2F3D")
             border.width: 1
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -430,9 +450,13 @@ DockPanel {
         hoverEnabled: true
 
         background: Rectangle {
-            radius: 8
-            color: control.checked ? "#162033" : (control.hovered ? "#232838" : "#161922")
-            border.color: control.checked ? "#3B82F6" : (control.hovered ? "#3E4659" : "#2A2F3D")
+            radius: Theme.radius
+            color: Theme.isLiquidGlass
+                ? (control.checked ? "#603B82F6" : (control.hovered ? "#50232C3C" : "#30232C3C"))
+                : (control.checked ? "#162033" : (control.hovered ? "#232838" : "#161922"))
+            border.color: control.checked ? Theme.accentBlue
+                : (control.hovered ? (Theme.isLiquidGlass ? "#80FFFFFF" : "#3E4659")
+                                   : (Theme.isLiquidGlass ? "#40FFFFFF" : "#2A2F3D"))
             border.width: 1
             Behavior on color { ColorAnimation { duration: Theme.durationFast } }
             Behavior on border.color { ColorAnimation { duration: Theme.durationFast } }
@@ -443,7 +467,7 @@ DockPanel {
                 anchors.centerIn: parent
                 name: control.iconName
                 iconSize: 16
-                color: control.checked ? "#93c5fd" : "#9ca3af"
+                color: control.checked ? "#93c5fd" : (Theme.isLiquidGlass ? "#D1D5DB" : "#9ca3af")
             }
         }
 

@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls
 import MediaFlow 1.0
+import "components"
 
 // Dedicated window for the manually-toggled full-screen timer mode
 // (TimerBackend.fullScreenTimer). Kept separate from AudienceWindow so it
@@ -12,7 +13,7 @@ Window {
     id: timerRoot
     width: 1920; height: 1080; visible: false
     title: qsTr("MediaFlow — Timer")
-    color: "black"
+    color: Theme.bg
     // Pure display output, same reasoning as AudienceWindow.qml: never
     // needs OS input focus, and giving it focus anyway risks the same
     // cross-window render-thread stall on every other top-level window.
@@ -50,9 +51,33 @@ Window {
     readonly property string s1: _digits.charAt(2)
     readonly property string s2: _digits.charAt(3)
 
+    ThemeBackdrop {
+        anchors.fill: parent
+    }
+
     Rectangle {
         anchors.fill: parent
-        color: "#050505"
+        color: Theme.isLiquidGlass ? "transparent" : "#050505"
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: Math.max(12, Math.min(width, height) * 0.035)
+        radius: Theme.radiusXl
+        color: Theme.isLiquidGlass ? "#801E2430" : "transparent"
+        border.color: Theme.isLiquidGlass ? "#40FFFFFF" : "transparent"
+        border.width: Theme.isLiquidGlass ? 1 : 0
+        antialiasing: true
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: Theme.isLiquidGlass
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#20303648" }
+                GradientStop { position: 1.0; color: "#00161B26" }
+            }
+        }
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -61,7 +86,7 @@ Window {
             Label {
                 text: "REMAINING TIME"
                 font.pixelSize: Math.max(18, timerRoot.height * 0.026)
-                font.bold: true; color: "#71717A"; font.letterSpacing: 6
+                font.bold: true; color: Theme.isLiquidGlass ? Theme.textSecondary : "#71717A"; font.letterSpacing: 6
                 Layout.alignment: Qt.AlignHCenter
             }
 
@@ -91,7 +116,7 @@ Window {
                     }
                     Label {
                         text: "MINUTES"
-                        color: "#71717A"; font.bold: true; font.letterSpacing: 3
+                        color: Theme.isLiquidGlass ? Theme.textSecondary : "#71717A"; font.bold: true; font.letterSpacing: 3
                         font.pixelSize: Math.max(12, timerRoot.tileH * 0.09)
                         Layout.alignment: Qt.AlignHCenter
                     }
@@ -99,7 +124,7 @@ Window {
 
                 Label {
                     text: ":"
-                    color: "#3F3F46"
+                    color: Theme.isLiquidGlass ? "#99A3B5" : "#3F3F46"
                     font.bold: true
                     font.pixelSize: timerRoot.tileH * 0.55
                     Layout.alignment: Qt.AlignVCenter
@@ -116,7 +141,7 @@ Window {
                     }
                     Label {
                         text: "SECONDS"
-                        color: "#71717A"; font.bold: true; font.letterSpacing: 3
+                        color: Theme.isLiquidGlass ? Theme.textSecondary : "#71717A"; font.bold: true; font.letterSpacing: 3
                         font.pixelSize: Math.max(12, timerRoot.tileH * 0.09)
                         Layout.alignment: Qt.AlignHCenter
                     }
@@ -195,8 +220,10 @@ Window {
             id: topBase
             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
             height: halfH
-            radius: halfH * 0.12
-            color: "#1C1C20"
+            radius: Theme.isLiquidGlass ? Theme.radiusLg : halfH * 0.12
+            color: Theme.isLiquidGlass ? "#A6171D29" : "#1C1C20"
+            border.color: Theme.isLiquidGlass ? "#40FFFFFF" : "transparent"
+            border.width: Theme.isLiquidGlass ? 1 : 0
             clip: true
             DigitFace { text: digitRoot.digit; color: digitRoot.color; tileW: digitRoot.tileW; tileH: digitRoot.tileH; y: 0 }
             Rectangle {
@@ -212,8 +239,10 @@ Window {
             id: bottomBase
             anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
             height: halfH
-            radius: halfH * 0.12
-            color: "#1C1C20"
+            radius: Theme.isLiquidGlass ? Theme.radiusLg : halfH * 0.12
+            color: Theme.isLiquidGlass ? "#A6171D29" : "#1C1C20"
+            border.color: Theme.isLiquidGlass ? "#40FFFFFF" : "transparent"
+            border.width: Theme.isLiquidGlass ? 1 : 0
             clip: true
             // Must lag on digitRoot.previousDigit, not digitRoot.digit --
             // bottomFlap only covers this half during stage 2, so if this
@@ -230,7 +259,7 @@ Window {
         Rectangle {
             anchors.centerIn: parent
             width: parent.width; height: seamGap
-            color: "#050505"
+            color: Theme.isLiquidGlass ? "#80131A27" : "#050505"
         }
 
         // Falling top flap -- shows the OLD digit's top half, hinged at its
@@ -240,8 +269,10 @@ Window {
             id: topFlap
             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
             height: halfH
-            radius: halfH * 0.12
-            color: "#232328"
+            radius: Theme.isLiquidGlass ? Theme.radiusLg : halfH * 0.12
+            color: Theme.isLiquidGlass ? "#B31D2432" : "#232328"
+            border.color: Theme.isLiquidGlass ? "#40FFFFFF" : "transparent"
+            border.width: Theme.isLiquidGlass ? 1 : 0
             clip: true
             visible: flapAngleTop.angle > -89.9
             transformOrigin: Item.Bottom
@@ -262,8 +293,10 @@ Window {
             id: bottomFlap
             anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
             height: halfH
-            radius: halfH * 0.12
-            color: "#232328"
+            radius: Theme.isLiquidGlass ? Theme.radiusLg : halfH * 0.12
+            color: Theme.isLiquidGlass ? "#B31D2432" : "#232328"
+            border.color: Theme.isLiquidGlass ? "#40FFFFFF" : "transparent"
+            border.width: Theme.isLiquidGlass ? 1 : 0
             clip: true
             visible: flapAngleBottom.angle < -0.1
             transformOrigin: Item.Top

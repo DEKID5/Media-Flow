@@ -104,7 +104,7 @@ Item {
                 // Import Button — file dialog supports multi-select, so an
                 // operator can add several images/videos in one pass.
                 Rectangle {
-                    width: 32; height: 32; radius: 8
+                    width: 32; height: 32; radius: Theme.radius
                     color: importBtnMa.containsMouse ? "#12CA8E" : Theme.accentEmerald
                     border.color: "#34D399"; border.width: 1
                     Behavior on color { ColorAnimation { duration: Theme.durationFast } }
@@ -535,7 +535,7 @@ Item {
                 onClicked: MediaFlowBackend.browseAndAddFilesToPinnedFolder(root.selectedPinFolderId)
             }
             Rectangle {
-                width: 24; height: 24; radius: 6
+                width: 24; height: 24; radius: Theme.radiusSm
                 color: deleteHeaderMa.containsMouse ? "#33EF4444" : "#1AEF4444"
                 BroadcastIcon { anchors.centerIn: parent; name: "trash"; color: Theme.accentRed; iconSize: 12 }
                 MouseArea {
@@ -692,7 +692,7 @@ Item {
                 // Delete/Remove Button
                 Rectangle {
                     anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
-                    width: 26; height: 26; radius: 6; color: Theme.accentRed
+                    width: 26; height: 26; radius: Theme.radius; color: Theme.accentRed
                     opacity: cardMa.containsMouse ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                     BroadcastIcon { anchors.centerIn: parent; name: "trash"; color: "white"; iconSize: 12 }
@@ -740,7 +740,7 @@ Item {
                 Rectangle {
                     id: addBtn
                     anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 8
-                    width: 26; height: 26; radius: 6; color: Theme.accentEmerald
+                    width: 26; height: 26; radius: Theme.radius; color: Theme.accentEmerald
                     visible: root.currentView !== "segment" && (MediaFlowBackend || {}).selectedSegmentId
                     opacity: cardMa.containsMouse ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -865,7 +865,7 @@ Item {
         }
     }
     Rectangle {
-        anchors.fill: parent; anchors.margins: 2; radius: 8; z: 50
+        anchors.fill: parent; anchors.margins: 2; radius: Theme.radiusLg; z: 50
         color: "#1A10B981"; border.color: Theme.accentEmerald; border.width: 2
         visible: libraryDropArea.containsDrag
         Label {

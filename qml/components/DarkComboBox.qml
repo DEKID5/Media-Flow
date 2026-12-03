@@ -91,7 +91,7 @@ ComboBox {
         }
 
         background: Rectangle {
-            radius: 6
+            radius: Theme.radius
             color: rowItem.isCurrent
                 ? Theme.accentSurface
                 : (rowItem.highlighted || rowItem.hovered ? Theme.surfaceHover : "transparent")
