@@ -297,7 +297,7 @@ public:
     // last window closed" behavior while any of them are still visible, so
     // the process (and everything it's still doing: sending frames to
     // Zoom, showing content on the audience screen) silently keeps running
-    // in the background. The main-window close filter and aboutToQuit
+    // in the background. The main-window close signal and aboutToQuit
     // cleanup call this to stop/hide them unconditionally.
     Q_INVOKABLE void shutdownAllOutputs();
 

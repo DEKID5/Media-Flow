@@ -21,37 +21,9 @@
 
 #include <QDateTime>
 #include <QDir>
-#include <QEvent>
 #include <QFile>
 #include <QStandardPaths>
 #include <QTextStream>
-#include <functional>
-
-namespace {
-
-class ShutdownOnCloseFilter final : public QObject
-{
-public:
-    explicit ShutdownOnCloseFilter(std::function<void()> shutdown)
-        : m_shutdown(shutdown)
-    {
-    }
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (event->type() == QEvent::Close) {
-            m_shutdown();
-            QCoreApplication::quit();
-        }
-        return QObject::eventFilter(watched, event);
-    }
-
-private:
-    std::function<void()> m_shutdown;
-};
-
-} // namespace
 
 void myMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
@@ -243,8 +215,7 @@ int main(int argc, char *argv[])
         qCritical() << "Main QML root is not a QQuickWindow; cannot monitor close events.";
         return -1;
     }
-    ShutdownOnCloseFilter shutdownOnClose(shutdownOutputs);
-    mainWindow->installEventFilter(&shutdownOnClose);
+    QObject::connect(mainWindow, &QQuickWindow::closing, &app, shutdownOutputs);
 
     qInfo() << "app.exec() starting — event loop running.";
     const int result = app.exec();
