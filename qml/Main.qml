@@ -24,33 +24,27 @@ ApplicationWindow {
     color: Theme.bg
     property bool borderlessFullScreen: false
     property rect windowedGeometry: Qt.rect(0, 0, 1400, 900)
-    property int windowedFlags: Qt.Window
     property int windowedVisibility: Window.Windowed
 
-    function toggleBorderlessFullScreen() {
-        visible = false
-        if (!borderlessFullScreen) {
+    function setBorderlessFullScreen(fullScreen) {
+        if (borderlessFullScreen === fullScreen)
+            return
+
+        if (fullScreen) {
             windowedGeometry = Qt.rect(x, y, width, height)
-            windowedFlags = flags
             windowedVisibility = visibility
-            visibility = Window.Windowed
-            flags = flags | Qt.FramelessWindowHint
-            x = Screen.virtualX
-            y = Screen.virtualY
-            width = Screen.width
-            height = Screen.height - 1
             borderlessFullScreen = true
+            visibility = Window.FullScreen
         } else {
-            flags = windowedFlags
+            borderlessFullScreen = false
+            visibility = Window.Windowed
             x = windowedGeometry.x
             y = windowedGeometry.y
             width = windowedGeometry.width
             height = windowedGeometry.height
-            borderlessFullScreen = false
+            if (windowedVisibility !== Window.Windowed)
+                visibility = windowedVisibility
         }
-        visible = true
-        if (!borderlessFullScreen)
-            visibility = windowedVisibility
         raise()
         requestActivate()
     }
@@ -59,14 +53,14 @@ ApplicationWindow {
         sequence: "F11"
         onActivated: {
             if (!operatorRoot.borderlessFullScreen)
-                operatorRoot.toggleBorderlessFullScreen()
+                operatorRoot.setBorderlessFullScreen(true)
         }
     }
 
     Shortcut {
         sequence: "Escape"
         enabled: operatorRoot.borderlessFullScreen && !settingsWindow.visible
-        onActivated: operatorRoot.toggleBorderlessFullScreen()
+        onActivated: operatorRoot.setBorderlessFullScreen(false)
     }
 
     Rectangle {
