@@ -26,3 +26,11 @@ Exactly one player is ever audible at a time: the operator's PREVIEW/LIVE monito
 ## Zoom hotkey
 
 Windows-only code in `zoomhotkey_win.cpp` locates a Zoom process window and synthesizes **Alt+S** with `SendInput`.
+
+## Operator workflows
+
+- **Readiness and diagnostics** — pre-show checks report scan completion, missing media, camera/audio availability, and audience display status. Support reports are saved only after operator confirmation and include at most 300 log lines / 1 MiB of log data; review local paths before sharing.
+- **Meeting profiles** — versioned `.mfprofile` JSON files carry schedules, pinned collections, language, and media references, not media contents or venue-specific device settings. Import remaps media references to local library entries and reports unavailable paths.
+- **Run of show** — cue-ready and complete states persist with schedule entries; `BroadcastEngine` take/cut signals drive current on-air cue tracking.
+- **Audience graphics** — the shared announcement overlay is bound to the controller and rendered by both the audience and virtual-camera windows.
+- **Media repair and search** — library search composes with existing filters. Relinking updates indexes and thumbnails; removal clears schedule and pinned-collection references before deleting the library entry.

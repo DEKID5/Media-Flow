@@ -217,6 +217,27 @@ void MediaLibraryModel::updateName(const QString &id, const QString &newName)
     emit dataChanged(index(i), index(i), {NameRole});
 }
 
+bool MediaLibraryModel::updatePath(const QString &id, const QString &newPath)
+{
+    const auto it = m_idToIndex.constFind(id);
+    if (it == m_idToIndex.constEnd() || it.value() < 0 || it.value() >= m_rows.size()
+        || newPath.isEmpty())
+        return false;
+
+    const int row = it.value();
+    const QString existingId = m_pathToId.value(newPath);
+    if (!existingId.isEmpty() && existingId != id)
+        return false;
+    if (m_rows[row].path == newPath)
+        return true;
+
+    m_pathToId.remove(m_rows[row].path);
+    m_rows[row].path = newPath;
+    m_pathToId.insert(newPath, id);
+    emit dataChanged(index(row), index(row), {PathRole});
+    return true;
+}
+
 void MediaLibraryModel::markImported(const QString &id, const QString &category)
 {
     const auto it = m_idToIndex.constFind(id);

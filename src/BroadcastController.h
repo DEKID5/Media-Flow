@@ -80,6 +80,9 @@ class BroadcastController final : public QObject
     // Standby background shown on the extended feed and Zoom webcam output.
     Q_PROPERTY(QString extendedFeedBackgroundPath READ extendedFeedBackgroundPath NOTIFY extendedFeedBackgroundChanged)
     Q_PROPERTY(QString extendedFeedBackgroundType READ extendedFeedBackgroundType NOTIFY extendedFeedBackgroundChanged)
+    Q_PROPERTY(QString announcementTitle READ announcementTitle WRITE setAnnouncementTitle NOTIFY announcementChanged)
+    Q_PROPERTY(QString announcementText READ announcementText WRITE setAnnouncementText NOTIFY announcementChanged)
+    Q_PROPERTY(bool announcementVisible READ announcementVisible WRITE setAnnouncementVisible NOTIFY announcementChanged)
     Q_PROPERTY(QString workbookStatus READ workbookStatus NOTIFY workbookStatusChanged)
     Q_PROPERTY(bool previewPlaylistActive READ previewPlaylistActive NOTIFY previewPlaylistChanged)
     Q_PROPERTY(QString previewPlaylistFolderName READ previewPlaylistFolderName NOTIFY previewPlaylistChanged)
@@ -166,6 +169,12 @@ public:
 
     QString extendedFeedBackgroundPath() const { return m_extendedFeedBackgroundPath; }
     QString extendedFeedBackgroundType() const { return m_extendedFeedBackgroundType; }
+    QString announcementTitle() const { return m_announcementTitle; }
+    QString announcementText() const { return m_announcementText; }
+    bool announcementVisible() const { return m_announcementVisible; }
+    void setAnnouncementTitle(const QString &title);
+    void setAnnouncementText(const QString &text);
+    void setAnnouncementVisible(bool visible);
     Q_INVOKABLE void browseExtendedFeedBackground();
     Q_INVOKABLE void clearExtendedFeedBackground();
 
@@ -180,6 +189,10 @@ public:
     //   "appVersion"      – MEDIAFLOW_VERSION string
     //   "platform"        – OS description string
     Q_INVOKABLE QVariantMap diagnostics(int logLines = 200) const;
+    Q_INVOKABLE QVariantMap runReadinessCheck() const;
+    Q_INVOKABLE QVariantMap saveSupportReport();
+    Q_INVOKABLE QVariantMap exportMeetingProfile();
+    Q_INVOKABLE QVariantMap importMeetingProfile();
 
     bool previewPlaylistActive() const { return !m_previewPlaylistIds.isEmpty(); }
     QString previewPlaylistFolderName() const { return m_previewPlaylistFolderName; }
@@ -218,6 +231,7 @@ public:
 
     // --- Sequence/Media API ---
     Q_INVOKABLE void selectSegment(const QString &id);
+    Q_INVOKABLE void setSegmentCueState(const QString &segmentId, const QString &state);
     Q_INVOKABLE void bindMediaToSequence(const QString &mediaId);
     Q_INVOKABLE void removeMediaFromSequence(const QString &seqId, const QString &mediaId);
     Q_INVOKABLE void reorderSegmentMedia(const QString &fromMediaId, const QString &toMediaId);
@@ -286,6 +300,9 @@ public:
     }
     Q_INVOKABLE void renameCategory(const QString &oldName, const QString &newName);
     Q_INVOKABLE void removeMedia(const QString &id);
+    Q_INVOKABLE QVariantList missingMedia() const;
+    Q_INVOKABLE QVariantMap relinkMedia(const QString &id);
+    Q_INVOKABLE QVariantMap removeMissingMedia(const QString &id);
     Q_INVOKABLE void openAudienceWindow();
     Q_INVOKABLE void closeAudienceWindow();
     Q_INVOKABLE void toggleAudienceWindow();
@@ -362,6 +379,7 @@ signals:
     void timerScreenIndexChanged();
     void bgmSettingsChanged();
     void extendedFeedBackgroundChanged();
+    void announcementChanged();
     void workbookStatusChanged();
     void publicTalkResolved(int talkNumber, const QString &title, bool hasMedia);
     void previewPlaylistChanged();
@@ -393,7 +411,7 @@ private:
     void applyAudioOutputDevice();
     void refreshAudioOutputDevices();
     void syncImportedBgmTracks();
-    void saveState();
+    bool saveState();
     void loadState();
     bool openZoomWindow();
     void indexMediaAsset(const QVariantMap &asset);
@@ -425,6 +443,7 @@ private:
     VirtualCameraManager *m_vcamManager;
     PinnedFolderModel *m_pinnedFolders = nullptr;
     AppUpdater *m_updater = nullptr;
+    QVariantList m_profileMediaManifest;
 
     QString m_selectedSegmentId;
     QString m_meetingType = "midweek";
@@ -446,6 +465,9 @@ private:
     QString m_bgmCustomFolder;
     QString m_extendedFeedBackgroundPath;
     QString m_extendedFeedBackgroundType;
+    QString m_announcementTitle;
+    QString m_announcementText;
+    bool m_announcementVisible = false;
     WorkbookManager *m_workbookManager = nullptr;
     bool m_workbookAutoRefreshStarted = false;
     QStringList m_previewPlaylistIds;

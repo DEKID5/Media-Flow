@@ -169,8 +169,8 @@ Item {
                 // 1d. MEETING WEEK PICKER
                 Rectangle {
                     Layout.preferredHeight: 36
-                    Layout.preferredWidth: root.veryCompactHeader ? 70 : 166
-                    Layout.minimumWidth: root.veryCompactHeader ? 70 : 120
+                    Layout.preferredWidth: root.veryCompactHeader ? 84 : 186
+                    Layout.minimumWidth: root.veryCompactHeader ? 84 : 148
                     radius: Theme.radius; color: Theme.surfaceRaised; border.color: Theme.panelBorder
                     RowLayout {
                         anchors.fill: parent; anchors.margins: 4; spacing: 4
@@ -673,22 +673,13 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            // Explicit 50/50 split with the DOCK row below -- both carry the
-            // same preferredHeight binding (half of whatever's left after
-            // the fixed top bar), so Qt Quick Layouts' surplus distribution
-            // has no asymmetry to resolve arbitrarily between them. Smaller
-            // floor than DOCK's own (below) since two blank preview
-            // rectangles degrade gracefully at a smaller size -- DOCK's
-            // actual content (Timer + BGM's own internal layout) does not;
-            // confirmed live on a smaller secondary monitor: DOCK being
-            // squeezed toward a too-small floor clipped Background Music's
-            // transport buttons and left the SEQUENCE list with so little
-            // real scrollable content that every scroll attempt just
-            // rubber-banded back to the start.
+            Layout.leftMargin: Theme.space5
+            Layout.rightMargin: Theme.space5
+            Layout.topMargin: Theme.space3
+            Layout.bottomMargin: Theme.space3
             Layout.preferredHeight: (parent.height - 64) / 2
             Layout.minimumHeight: 160
-            spacing: Theme.space6
-            anchors.margins: Theme.space6
+            spacing: Theme.space5
 
             MonitorView {
                 Layout.fillWidth: true
@@ -757,16 +748,23 @@ Item {
                     title: "SEQUENCE"
 
                     headerTrailing: RowLayout {
-                        spacing: Theme.space3
-                        PillButton {
-                            text: "CLEAR ALL"; accentColor: Theme.accentRed; implicitHeight: 24; implicitWidth: 86; font.pixelSize: 9
-                            onClicked: clearDialog.open()
+                        spacing: Theme.space2
+                        Rectangle {
+                            implicitWidth: segCountLbl.implicitWidth + 16
+                            implicitHeight: 24
+                            radius: Theme.radiusSm
+                            color: Theme.surfaceRaised
+                            border.color: Theme.panelBorder
+                            Label {
+                                id: segCountLbl
+                                anchors.centerIn: parent
+                                text: sList.count + " SEGMENTS"
+                                font.pixelSize: Theme.textXs; color: Theme.textSecondary; font.bold: true
+                            }
                         }
-                        Label {
-                            // Bound to the ListView's own reactive count, not rowCount() directly —
-                            // a plain method call in a JS binding never re-evaluates on model reset.
-                            text: sList.count + " SEGMENTS"
-                            font.pixelSize: Theme.textXs; color: Theme.textDim; font.bold: true
+                        PillButton {
+                            text: "CLEAR ALL"; accentColor: Theme.accentRed; implicitHeight: 24; implicitWidth: 78; font.pixelSize: 9
+                            onClicked: clearDialog.open()
                         }
                     }
 
@@ -774,6 +772,19 @@ Item {
                         id: sList
                         anchors.fill: parent
                         spacing: Theme.space3; clip: true
+                        property int elapsedTick: 0
+                        function elapsedLabel(startedAt) {
+                            const totalSeconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+                            const minutes = Math.floor(totalSeconds / 60)
+                            const seconds = totalSeconds % 60
+                            return minutes + ":" + String(seconds).padStart(2, "0")
+                        }
+                        Timer {
+                            interval: 1000
+                            repeat: true
+                            running: !!(sList.model && sList.model.onAirSinceMs > 0)
+                            onTriggered: sList.elapsedTick++
+                        }
                         // Without this, the viewport can come to rest at any
                         // fractional scroll offset -- its top edge slicing
                         // straight through the middle of a row instead of
@@ -783,6 +794,38 @@ Item {
                         snapMode: ListView.SnapToItem
                         model: (MediaFlowBackend || {}).meetingSchedule
                         ScrollBar.vertical: SlimScrollBar { }
+                        header: Item {
+                            width: sList.width
+                            height: 38
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.bottomMargin: 4
+                                radius: Theme.radiusSm
+                                color: Theme.panelBgDark
+                                border.color: Theme.panelBorder
+                                Label {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: {
+                                        const tick = sList.elapsedTick
+                                        const schedule = sList.model
+                                        if (schedule && schedule.onAirTitle) {
+                                            return "ON AIR: " + schedule.onAirTitle + "  ·  "
+                                                + sList.elapsedLabel(schedule.onAirSinceMs)
+                                                + "   NEXT: " + (schedule.nextCueTitle || "ALL COMPLETE")
+                                        }
+                                        return "NEXT CUE: "
+                                            + ((schedule && schedule.nextCueTitle) || "ALL CUES COMPLETE")
+                                    }
+                                    color: Theme.textSecondary
+                                    font.pixelSize: Theme.textXs
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
                         delegate: Item {
                             id: segmentDelegate
                             width: sList.width
@@ -847,6 +890,43 @@ Item {
                                             text: "• PUBLIC TALK"
                                             color: Theme.accentAmber
                                             font.pixelSize: Theme.textXs; font.bold: true
+                                        }
+                                        Rectangle {
+                                            implicitWidth: cueStateLabel.implicitWidth + 14
+                                            height: 18
+                                            radius: 9
+                                            color: model.isLive ? "#2A1115"
+                                                : model.cueComplete ? "#123225"
+                                                : model.cueReady ? "#152E58" : Theme.surfaceRaised
+                                            border.color: model.isLive ? Theme.accentRed
+                                                : model.cueComplete ? Theme.accentEmerald
+                                                : model.cueReady ? Theme.accentBlue : Theme.panelBorder
+                                            Label {
+                                                id: cueStateLabel
+                                                anchors.centerIn: parent
+                                                text: model.isLive ? "ON AIR"
+                                                    : model.cueComplete ? "COMPLETE"
+                                                    : model.cueReady ? "READY" : "NOT READY"
+                                                color: model.isLive ? Theme.accentRed
+                                                    : model.cueComplete ? Theme.accentEmerald
+                                                    : model.cueReady ? Theme.accentBlue : Theme.textDim
+                                                font.pixelSize: 8
+                                                font.bold: true
+                                            }
+                                            ToolTip.visible: cueStateMouse.containsMouse
+                                            ToolTip.text: "Click to cycle: Not ready → Ready → Complete"
+                                            MouseArea {
+                                                id: cueStateMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    const nextState = model.cueComplete ? "pending"
+                                                        : model.cueReady ? "complete" : "ready"
+                                                    if (MediaFlowBackend)
+                                                        MediaFlowBackend.setSegmentCueState(model.id, nextState)
+                                                }
+                                            }
                                         }
                                         Item { Layout.fillWidth: true }
                                         BroadcastIcon {

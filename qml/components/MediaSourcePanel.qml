@@ -10,6 +10,7 @@ Item {
     property string currentView: "segment" // "segment" | "library" | "pins"
     property string selectedCategory: ""
     property string selectedTypeFilter: "all" // "all" | "video" | "image"
+    property string mediaSearchText: ""
     property string selectedPinFolderId: ""
     property var selectedPinMediaIds: []
 
@@ -448,64 +449,104 @@ Item {
         }
     }
 
-    // Type filter (Quick Fetch + Pins) — narrows whichever view is showing
-    // down to just videos or just images, composed with the category/pin
-    // filter already in effect (see StagedMediaProxyModel::typeFilter).
+    // Combined Search + Type Filter row (Quick Fetch + Pins) so media cards get full vertical space
     Rectangle {
         id: typeFilterRow
-        anchors.top: pinStrip.bottom; width: parent.width
-        height: visible ? 38 : 0
+        anchors.top: pinStrip.bottom
+        width: parent.width
+        height: visible ? 36 : 0
         visible: root.currentView === "library" || root.currentView === "pins"
         color: "transparent"
 
-        Row {
-            anchors.left: parent.left; anchors.leftMargin: 15; anchors.verticalCenter: parent.verticalCenter
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 15
+            anchors.rightMargin: 15
+            anchors.topMargin: 2
+            anchors.bottomMargin: 4
             spacing: 8
-            Repeater {
-                model: [
-                    { id: "all", label: "ALL" },
-                    { id: "video", label: "VIDEO" },
-                    { id: "image", label: "IMAGE" }
-                ]
-                Rectangle {
-                    readonly property bool isActive: root.selectedTypeFilter === modelData.id
-                    width: typeLabel.contentWidth + 28; height: 28; radius: 14
-                    color: isActive ? Theme.accentBlue : (typeMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                    Label {
-                        id: typeLabel; anchors.centerIn: parent; text: modelData.label
-                        color: "white"; font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.5
-                    }
-                    MouseArea {
-                        id: typeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectedTypeFilter = modelData.id
+
+            TextField {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                text: root.mediaSearchText
+                placeholderText: "Search name, folder, or path"
+                placeholderTextColor: Theme.textDim
+                color: Theme.textPrimary
+                selectByMouse: true
+                font.pixelSize: Theme.textSm
+                background: Rectangle {
+                    color: Theme.surfaceInput
+                    radius: Theme.radiusSm
+                    border.color: parent.activeFocus ? Theme.accentBlue : Theme.borderColor
+                }
+                onTextEdited: root.mediaSearchText = text
+            }
+
+            Row {
+                spacing: 4
+                Repeater {
+                    model: [
+                        { id: "all", label: "ALL" },
+                        { id: "video", label: "VIDEO" },
+                        { id: "image", label: "IMAGE" }
+                    ]
+                    Rectangle {
+                        readonly property bool isActive: root.selectedTypeFilter === modelData.id
+                        width: typeLabel.contentWidth + 16; height: 26; radius: 13
+                        color: isActive ? Theme.accentBlue : (typeMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
+                        border.width: 1
+                        border.color: isActive ? Theme.accentBlue : Theme.panelBorder
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                        Label {
+                            id: typeLabel; anchors.centerIn: parent; text: modelData.label
+                            color: isActive ? "white" : Theme.textSecondary
+                            font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.4
+                        }
+                        MouseArea {
+                            id: typeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectedTypeFilter = modelData.id
+                        }
                     }
                 }
             }
         }
     }
 
-    // Secondary Header / Categories (Only in Library View)
-    Rectangle {
+    // Secondary Header / Categories (Only in Library View — wrapping Flow so no category clips)
+    Item {
         id: subHeader
-        anchors.top: typeFilterRow.bottom; width: parent.width; height: 40; color: "transparent"
+        anchors.top: typeFilterRow.bottom
+        width: parent.width
+        height: visible ? (categoryFlow.implicitHeight + 8) : 0
         visible: root.currentView === "library"
 
-        ListView {
-            id: categoryList
-            anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 15
-            orientation: ListView.Horizontal; spacing: 8
-            model: (MediaFlowBackend && MediaFlowBackend.mediaLibrary) ? MediaFlowBackend.mediaLibrary.categories : ["General"]
-            delegate: Rectangle {
-                width: catLabel.contentWidth + 28; height: 30; radius: 15
-                color: root.selectedCategory === modelData ? Theme.accentBlue : (catMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
-                Label {
-                    id: catLabel; anchors.centerIn: parent; text: modelData.toUpperCase()
-                    color: "white"; font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.5
-                }
-                MouseArea {
-                    id: catMa; anchors.fill: parent; hoverEnabled: true
-                    onClicked: root.selectedCategory = modelData
+        Flow {
+            id: categoryFlow
+            anchors.left: parent.left; anchors.right: parent.right
+            anchors.leftMargin: 15; anchors.rightMargin: 15
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            Repeater {
+                model: (MediaFlowBackend && MediaFlowBackend.mediaLibrary) ? MediaFlowBackend.mediaLibrary.categories : ["General"]
+                delegate: Rectangle {
+                    required property string modelData
+                    readonly property bool isSelected: root.selectedCategory === modelData
+                    width: catLabel.implicitWidth + 22; height: 26; radius: 13
+                    color: isSelected ? Theme.accentBlue : (catMa.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised)
+                    border.width: 1
+                    border.color: isSelected ? Theme.accentBlue : Theme.panelBorder
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                    Label {
+                        id: catLabel; anchors.centerIn: parent; text: modelData.toUpperCase()
+                        color: isSelected ? "white" : Theme.textSecondary
+                        font.bold: true; font.pixelSize: Theme.textXs; font.letterSpacing: 0.4
+                    }
+                    MouseArea {
+                        id: catMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: root.selectedCategory = modelData
+                    }
                 }
             }
         }
@@ -593,6 +634,12 @@ Item {
             target: (MediaFlowBackend && MediaFlowBackend.stagedMediaProxy) ? MediaFlowBackend.stagedMediaProxy : null
             property: "typeFilter"
             value: root.currentView === "segment" ? "all" : root.selectedTypeFilter
+            when: MediaFlowBackend && MediaFlowBackend.stagedMediaProxy
+        }
+        Binding {
+            target: (MediaFlowBackend && MediaFlowBackend.stagedMediaProxy) ? MediaFlowBackend.stagedMediaProxy : null
+            property: "searchText"
+            value: root.currentView === "segment" ? "" : root.mediaSearchText
             when: MediaFlowBackend && MediaFlowBackend.stagedMediaProxy
         }
         // Only drives stagedIds while browsing a pin folder -- C++ (selectSegment)
@@ -685,7 +732,8 @@ Item {
                     anchors.fill: parent
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: "#CC000000" }
+                        GradientStop { position: 0.42; color: "#4D000000" }
+                        GradientStop { position: 1.0; color: "#EB05070B" }
                     }
                 }
 

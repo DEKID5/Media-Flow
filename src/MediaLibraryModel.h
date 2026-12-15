@@ -55,6 +55,7 @@ public:
 
     void updateThumbnail(const QString &id, const QString &thumbnailData);
     void updateName(const QString &id, const QString &newName);
+    bool updatePath(const QString &id, const QString &newPath);
     void markImported(const QString &id, const QString &category);
 
     // Check whether a media path is already indexed.

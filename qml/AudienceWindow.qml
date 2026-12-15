@@ -350,6 +350,8 @@ Window {
                     NumberAnimation { to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
                 }
             }
+
+            AnnouncementOverlay { anchors.fill: parent }
         }
     }
 }

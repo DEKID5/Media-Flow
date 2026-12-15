@@ -290,6 +290,14 @@ BroadcastController::BroadcastController(QQmlApplicationEngine *engine, QObject 
         else
             m_broadcastEngine->clearLive();
     });
+    connect(m_broadcastEngine, &BroadcastEngine::takeExecuted, this, [this]() {
+        if (m_meetingModel)
+            m_meetingModel->setLiveSegmentForId(m_selectedSegmentId);
+    });
+    connect(m_broadcastEngine, &BroadcastEngine::cutExecuted, this, [this]() {
+        if (m_meetingModel)
+            m_meetingModel->clearLiveSegment();
+    });
 
     // ── Auto-pause BGM when a program (video/audio) goes live ──
     // Keeps audio to a single channel: opening/closing music plays only
@@ -471,6 +479,20 @@ void BroadcastController::bindMediaToSequence(const QString &mediaId)
         selectSegment(m_selectedSegmentId);
         saveState();
     }
+}
+
+void BroadcastController::setSegmentCueState(const QString &segmentId, const QString &state)
+{
+    if (state != QStringLiteral("pending")
+        && state != QStringLiteral("ready")
+        && state != QStringLiteral("complete")) {
+        qWarning() << "BroadcastController: ignoring invalid cue state" << state;
+        return;
+    }
+    if (!m_meetingModel || m_meetingModel->rowOfId(segmentId) < 0)
+        return;
+    m_meetingModel->setCueStateForId(segmentId, state);
+    saveState();
 }
 
 QString BroadcastController::ensureWorkbookMedia(const QString &path)
@@ -721,23 +743,32 @@ void BroadcastController::refreshAudioOutputDevices()
 
 QVariantMap BroadcastController::diagnostics(int logLines) const
 {
-    // ── 1. Log tail ──────────────────────────────────────────────────────────
     const QString logPath =
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
         + QStringLiteral("/app_log.txt");
     QString logTail;
     QFile logFile(logPath);
     if (logFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        // Read the whole file and keep only the last logLines lines so the
-        // UI does not get overwhelmed by a very long log.
-        const QStringList all = QString::fromUtf8(logFile.readAll()).split(QLatin1Char('\n'));
-        const int start = qMax(0, all.size() - logLines);
-        logTail = QStringList(all.mid(start)).join(QLatin1Char('\n'));
+        constexpr qint64 maxLogBytes = 1024 * 1024;
+        const qint64 offset = qMax<qint64>(0, logFile.size() - maxLogBytes);
+        if (!logFile.seek(offset)) {
+            logTail = tr("(Could not seek to the end of the log file.)");
+        } else {
+            QByteArray contents = logFile.read(maxLogBytes);
+            if (offset > 0) {
+                const qsizetype firstLineEnd = contents.indexOf('\n');
+                if (firstLineEnd >= 0)
+                    contents.remove(0, firstLineEnd + 1);
+            }
+            const QStringList lines = QString::fromUtf8(contents).split(QLatin1Char('\n'));
+            const int boundedLineCount = qBound(0, logLines, 1000);
+            const int start = qMax(0, lines.size() - boundedLineCount);
+            logTail = QStringList(lines.mid(start)).join(QLatin1Char('\n'));
+        }
     } else {
         logTail = QStringLiteral("(Log file not found: %1)").arg(logPath);
     }
 
-    // ── 2. Audio device enumeration ──────────────────────────────────────────
     const QAudioDevice defaultDevice = QMediaDevices::defaultAudioOutput();
     const QString defaultId = QString::fromLatin1(defaultDevice.id());
     QVariantList outputList;
@@ -752,7 +783,6 @@ QVariantMap BroadcastController::diagnostics(int logLines) const
         });
     }
 
-    // ── 3. Platform description ───────────────────────────────────────────────
     const QString platform =
         QSysInfo::prettyProductName()
         + QStringLiteral(" (") + QSysInfo::currentCpuArchitecture() + QStringLiteral(")");
@@ -765,6 +795,462 @@ QVariantMap BroadcastController::diagnostics(int logLines) const
         { QStringLiteral("appVersion"),      QStringLiteral(MEDIAFLOW_VERSION) },
         { QStringLiteral("platform"),        platform }
     };
+}
+
+QVariantMap BroadcastController::saveSupportReport()
+{
+    const QString filePath = QFileDialog::getSaveFileName(
+        nullptr, tr("Save MediaFlow Support Report"),
+        QStringLiteral("MediaFlow-Support-Report.txt"), tr("Text files (*.txt)"));
+    if (filePath.isEmpty())
+        return {{QStringLiteral("status"), QStringLiteral("cancelled")}};
+
+    const QVariantMap diagnosticData = diagnostics(300);
+    const QVariantMap readinessData = runReadinessCheck();
+    QStringList report{
+        QStringLiteral("=== MediaFlow Support Report ==="),
+        tr("Version: %1").arg(diagnosticData.value(QStringLiteral("appVersion")).toString()),
+        tr("Platform: %1").arg(diagnosticData.value(QStringLiteral("platform")).toString()),
+        tr("Meeting type: %1").arg(m_meetingType),
+        tr("Media scan: %1").arg(m_scanStatus),
+        tr("Workbook: %1").arg(workbookStatus()),
+        tr("Log path: %1").arg(diagnosticData.value(QStringLiteral("logPath")).toString()),
+        QString(),
+        QStringLiteral("--- Readiness ---"),
+        readinessData.value(QStringLiteral("summary")).toString()
+    };
+    for (const QVariant &value : readinessData.value(QStringLiteral("checks")).toList()) {
+        const QVariantMap check = value.toMap();
+        report.append(QStringLiteral("[%1] %2: %3")
+                          .arg(check.value(QStringLiteral("status")).toString(),
+                               check.value(QStringLiteral("label")).toString(),
+                               check.value(QStringLiteral("detail")).toString()));
+    }
+
+    report.append(QString());
+    report.append(QStringLiteral("--- Cameras ---"));
+    for (int i = 0; i < m_cameraModel->rowCount(); ++i)
+        report.append(m_cameraModel->nameAt(i));
+
+    report.append(QString());
+    report.append(QStringLiteral("--- Audio outputs ---"));
+    for (const QVariant &value : diagnosticData.value(QStringLiteral("audioOutputs")).toList()) {
+        const QVariantMap output = value.toMap();
+        QStringList flags;
+        if (output.value(QStringLiteral("isDefault")).toBool())
+            flags.append(tr("SYSTEM DEFAULT"));
+        if (output.value(QStringLiteral("isCurrent")).toBool())
+            flags.append(tr("IN USE"));
+        report.append(QStringLiteral("[%1] %2")
+                          .arg(flags.join(QStringLiteral(", ")),
+                               output.value(QStringLiteral("label")).toString()));
+    }
+
+    report.append(QString());
+    report.append(QStringLiteral("--- Recent application log (last 300 lines) ---"));
+    report.append(diagnosticData.value(QStringLiteral("logTail")).toString());
+    report.append(QString());
+    report.append(tr("Review this report for local paths or other sensitive details before sharing it."));
+
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        qWarning() << "BroadcastController: couldn't open support report for writing:"
+                   << filePath << file.errorString();
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not write the report: %1").arg(file.errorString())}};
+    }
+    const QByteArray contents = report.join(QLatin1Char('\n')).toUtf8();
+    if (file.write(contents) != contents.size() || !file.commit()) {
+        qWarning() << "BroadcastController: couldn't save support report:"
+                   << filePath << file.errorString();
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not save the report: %1").arg(file.errorString())}};
+    }
+    return {{QStringLiteral("status"), QStringLiteral("success")},
+            {QStringLiteral("message"), tr("Support report saved to %1").arg(filePath)}};
+}
+
+QVariantMap BroadcastController::runReadinessCheck() const
+{
+    QVariantList checks;
+    int warningCount = 0;
+    int errorCount = 0;
+
+    const auto addCheck = [&checks, &warningCount, &errorCount](
+                              const QString &label, const QString &status, const QString &detail) {
+        checks.append(QVariantMap{
+            {QStringLiteral("label"), label},
+            {QStringLiteral("status"), status},
+            {QStringLiteral("detail"), detail}
+        });
+        if (status == QStringLiteral("warning"))
+            ++warningCount;
+        else if (status == QStringLiteral("error"))
+            ++errorCount;
+    };
+
+    if (m_initialScanComplete) {
+        addCheck(tr("Media discovery"), QStringLiteral("ready"), tr("The initial media scan is complete."));
+    } else {
+        addCheck(tr("Media discovery"), QStringLiteral("warning"),
+                 m_scanStatus.isEmpty() ? tr("The initial media scan has not completed.")
+                                        : m_scanStatus);
+    }
+
+    if (m_roomAudioOutputDevice.isNull()) {
+        addCheck(tr("Room audio output"), QStringLiteral("error"),
+                 tr("No audio output is available. Connect or enable an audio device."));
+    } else {
+        addCheck(tr("Room audio output"), QStringLiteral("ready"),
+                 tr("Using %1.").arg(m_roomAudioOutputDevice.description()));
+    }
+
+    const QVariantList schedule = m_meetingModel
+        ? m_meetingModel->getFullState(m_meetingType) : QVariantList{};
+    const QList<QCameraDevice> cameras = QMediaDevices::videoInputs();
+    QStringList unavailableMedia;
+    int linkedCount = 0;
+
+    for (const QVariant &rowValue : schedule) {
+        const QVariantMap row = rowValue.toMap();
+        const QString segmentTitle = row.value(QStringLiteral("title")).toString();
+        const QStringList mediaIds = row.value(QStringLiteral("mediaIds")).toStringList();
+        for (const QString &mediaId : mediaIds) {
+            if (mediaId.isEmpty())
+                continue;
+            ++linkedCount;
+
+            const QVariantMap media = m_libraryModel->getRowById(mediaId);
+            if (media.isEmpty()) {
+                unavailableMedia.append(tr("%1: linked media reference is missing")
+                                            .arg(segmentTitle));
+                continue;
+            }
+
+            const QString name = media.value(QStringLiteral("name")).toString();
+            const QString type = media.value(QStringLiteral("type")).toString();
+            const QString path = media.value(QStringLiteral("absolutePath")).toString();
+            if (type == QStringLiteral("input")) {
+                const bool cameraAvailable = std::any_of(
+                    cameras.cbegin(), cameras.cend(), [&path](const QCameraDevice &camera) {
+                        return QString::fromUtf8(camera.id()) == path;
+                    });
+                if (!cameraAvailable) {
+                    unavailableMedia.append(tr("%1: camera input “%2” is unavailable")
+                                                .arg(segmentTitle, name));
+                }
+                continue;
+            }
+
+            const QFileInfo fileInfo(path);
+            if (!fileInfo.isFile() || !fileInfo.isReadable()) {
+                unavailableMedia.append(tr("%1: media file “%2” is missing or unreadable")
+                                            .arg(segmentTitle, name));
+            }
+        }
+    }
+
+    if (linkedCount == 0) {
+        addCheck(tr("Scheduled media"), QStringLiteral("info"),
+                 tr("No media is linked to the %1 schedule.").arg(m_meetingType));
+    } else if (unavailableMedia.isEmpty()) {
+        addCheck(tr("Scheduled media"), QStringLiteral("ready"),
+                 tr("All %1 linked media items are available.").arg(linkedCount));
+    } else {
+        addCheck(tr("Scheduled media"), QStringLiteral("error"),
+                 tr("%1 of %2 linked items need attention:\n%3")
+                     .arg(unavailableMedia.size())
+                     .arg(linkedCount)
+                     .arg(unavailableMedia.join(QLatin1Char('\n'))));
+    }
+
+    const QList<QScreen *> screens = QGuiApplication::screens();
+    if (m_feedExtended && screens.size() < 2) {
+        addCheck(tr("Audience display"), QStringLiteral("warning"),
+                 tr("The extended feed is open, but no second display is connected."));
+    } else if (m_feedExtended) {
+        addCheck(tr("Audience display"), QStringLiteral("ready"),
+                 tr("A second display is connected for the extended feed."));
+    }
+
+    const QString overallStatus = errorCount > 0 ? QStringLiteral("error")
+        : warningCount > 0 ? QStringLiteral("warning") : QStringLiteral("ready");
+    const QString summary = tr("%1 checks complete: %2 warning(s), %3 issue(s).")
+        .arg(checks.size())
+        .arg(warningCount)
+        .arg(errorCount);
+    return {
+        {QStringLiteral("overallStatus"), overallStatus},
+        {QStringLiteral("summary"), summary},
+        {QStringLiteral("checks"), checks}
+    };
+}
+
+QVariantMap BroadcastController::exportMeetingProfile()
+{
+    const QString filePath = QFileDialog::getSaveFileName(
+        nullptr, tr("Export Meeting Profile"), QStringLiteral("MediaFlow-Meeting.mfprofile"),
+        tr("MediaFlow meeting profiles (*.mfprofile);;JSON files (*.json)"));
+    if (filePath.isEmpty())
+        return {{QStringLiteral("status"), QStringLiteral("cancelled")}};
+
+    QJsonObject state;
+    state.insert(QStringLiteral("midweek"),
+                 QJsonArray::fromVariantList(m_meetingModel->getFullState(QStringLiteral("midweek"))));
+    state.insert(QStringLiteral("weekend"),
+                 QJsonArray::fromVariantList(m_meetingModel->getFullState(QStringLiteral("weekend"))));
+    state.insert(QStringLiteral("pinnedFolders"),
+                 QJsonArray::fromVariantList(m_pinnedFolders->getFullState()));
+    state.insert(QStringLiteral("meetingType"), m_meetingType);
+    state.insert(QStringLiteral("currentLanguageCode"),
+                 SongSearchUtils::normalizeLanguageCode(m_languageCode));
+
+    QStringList mediaIds;
+    QSet<QString> seenIds;
+    const auto collectMediaIds = [&mediaIds, &seenIds](const QVariantList &rows) {
+        for (const QVariant &rowValue : rows) {
+            const QStringList ids = rowValue.toMap().value(QStringLiteral("mediaIds")).toStringList();
+            for (const QString &id : ids) {
+                if (!id.isEmpty() && !seenIds.contains(id)) {
+                    seenIds.insert(id);
+                    mediaIds.append(id);
+                }
+            }
+        }
+    };
+    collectMediaIds(m_meetingModel->getFullState(QStringLiteral("midweek")));
+    collectMediaIds(m_meetingModel->getFullState(QStringLiteral("weekend")));
+    for (const QVariant &folderValue : m_pinnedFolders->getFullState()) {
+        const QStringList ids = folderValue.toMap().value(QStringLiteral("mediaIds")).toStringList();
+        for (const QString &id : ids) {
+            if (!id.isEmpty() && !seenIds.contains(id)) {
+                seenIds.insert(id);
+                mediaIds.append(id);
+            }
+        }
+    }
+
+    QVariantList mediaManifest;
+    for (const QString &id : mediaIds) {
+        const QVariantMap media = m_libraryModel->getRowById(id);
+        if (!media.isEmpty())
+            mediaManifest.append(media);
+    }
+
+    QJsonObject profile{
+        {QStringLiteral("format"), QStringLiteral("MediaFlowMeetingProfile")},
+        {QStringLiteral("formatVersion"), 1},
+        {QStringLiteral("appVersion"), QStringLiteral(MEDIAFLOW_VERSION)},
+        {QStringLiteral("state"), state},
+        {QStringLiteral("media"), QJsonArray::fromVariantList(mediaManifest)}
+    };
+
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        qWarning() << "BroadcastController: couldn't open meeting profile for writing:"
+                   << filePath << file.errorString();
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not write the profile: %1").arg(file.errorString())}};
+    }
+    file.write(QJsonDocument(profile).toJson(QJsonDocument::Indented));
+    if (!file.commit()) {
+        qWarning() << "BroadcastController: couldn't save meeting profile:"
+                   << filePath << file.errorString();
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not save the profile: %1").arg(file.errorString())}};
+    }
+    return {{QStringLiteral("status"), QStringLiteral("success")},
+            {QStringLiteral("message"), tr("Meeting profile exported to %1").arg(filePath)}};
+}
+
+QVariantMap BroadcastController::importMeetingProfile()
+{
+    const QString filePath = QFileDialog::getOpenFileName(
+        nullptr, tr("Import Meeting Profile"), QString(),
+        tr("MediaFlow meeting profiles (*.mfprofile *.json);;All files (*)"));
+    if (filePath.isEmpty())
+        return {{QStringLiteral("status"), QStringLiteral("cancelled")}};
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        qWarning() << "BroadcastController: couldn't open meeting profile:" << filePath
+                   << file.errorString();
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not read the profile: %1").arg(file.errorString())}};
+    }
+    if (file.size() > 20 * 1024 * 1024) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The profile is larger than the 20 MB limit.")}};
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The selected file is not valid profile JSON.")}};
+    }
+
+    const QJsonObject profile = document.object();
+    const QJsonObject state = profile.value(QStringLiteral("state")).toObject();
+    const QJsonArray mediaArray = profile.value(QStringLiteral("media")).toArray();
+    const QString meetingType = state.value(QStringLiteral("meetingType")).toString();
+    if (profile.value(QStringLiteral("format")).toString()
+            != QStringLiteral("MediaFlowMeetingProfile")
+        || profile.value(QStringLiteral("formatVersion")).toInt() != 1
+        || !state.value(QStringLiteral("midweek")).isArray()
+        || !state.value(QStringLiteral("weekend")).isArray()
+        || !state.value(QStringLiteral("pinnedFolders")).isArray()
+        || !profile.value(QStringLiteral("media")).isArray()
+        || (meetingType != QStringLiteral("midweek") && meetingType != QStringLiteral("weekend"))
+        || mediaArray.size() > 10000) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The file is not a supported MediaFlow meeting profile.")}};
+    }
+
+    QVariantList importedManifest;
+    QHash<QString, QString> mediaIdMap;
+    QHash<QString, QString> currentIdByPath;
+    QHash<QString, QString> currentInputIdByPath;
+    for (int i = 0; i < m_libraryModel->rowCount(); ++i) {
+        const MediaLibraryModel::Row &row = m_libraryModel->rowAt(i);
+        if (row.type == QStringLiteral("input"))
+            currentInputIdByPath.insert(normalizedMediaPath(row.path), row.id);
+        else
+            currentIdByPath.insert(normalizedMediaPath(row.path), row.id);
+    }
+
+    QSet<QString> profileIds;
+    QSet<QString> appendedPaths;
+    const QSet<QString> supportedTypes{
+        QStringLiteral("video"), QStringLiteral("audio"),
+        QStringLiteral("image"), QStringLiteral("input")
+    };
+    QVariantList mediaToAppend;
+    const QList<QCameraDevice> availableCameras = QMediaDevices::videoInputs();
+    int unavailableCount = 0;
+    for (const QJsonValue &value : mediaArray) {
+        if (!value.isObject()) {
+            return {{QStringLiteral("status"), QStringLiteral("error")},
+                    {QStringLiteral("message"), tr("The profile contains an invalid media entry.")}};
+        }
+        QVariantMap media = value.toObject().toVariantMap();
+        const QString oldId = media.value(QStringLiteral("id")).toString();
+        const QString type = media.value(QStringLiteral("type")).toString();
+        const QString path = media.value(QStringLiteral("absolutePath")).toString();
+        if (oldId.isEmpty() || !supportedTypes.contains(type) || path.isEmpty()
+            || profileIds.contains(oldId)) {
+            return {{QStringLiteral("status"), QStringLiteral("error")},
+                    {QStringLiteral("message"),
+                     tr("The profile contains invalid, unsupported, or duplicate media entries.")}};
+        }
+        profileIds.insert(oldId);
+
+        const QString pathKey = normalizedMediaPath(path);
+        QHash<QString, QString> &pathMap = type == QStringLiteral("input")
+            ? currentInputIdByPath : currentIdByPath;
+        const bool pathAlreadyKnown = pathMap.contains(pathKey);
+        QString currentId = pathMap.value(pathKey);
+        if (currentId.isEmpty() && type == QStringLiteral("input")) {
+            const QVariantMap existingInput = m_libraryModel->getRowById(oldId);
+            if (existingInput.value(QStringLiteral("type")).toString() == QStringLiteral("input")
+                && normalizedMediaPath(existingInput.value(QStringLiteral("absolutePath")).toString())
+                    == pathKey)
+                currentId = oldId;
+        }
+        if (currentId.isEmpty())
+            currentId = oldId;
+
+        const QVariantMap idCollision = m_libraryModel->getRowById(currentId);
+        if (!idCollision.isEmpty()
+            && (normalizedMediaPath(idCollision.value(QStringLiteral("absolutePath")).toString())
+                    != pathKey
+                || idCollision.value(QStringLiteral("type")).toString() != type)) {
+            currentId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        }
+        if (!pathMap.contains(pathKey))
+            pathMap.insert(pathKey, currentId);
+
+        mediaIdMap.insert(oldId, currentId);
+        media.insert(QStringLiteral("id"), currentId);
+        importedManifest.append(media);
+
+        const QFileInfo fileInfo(path);
+        const bool available = type == QStringLiteral("input")
+            ? std::any_of(availableCameras.cbegin(), availableCameras.cend(),
+                          [&path](const QCameraDevice &camera) {
+                              return QString::fromUtf8(camera.id()) == path;
+                          })
+            : fileInfo.isFile() && fileInfo.isReadable();
+        if (!available)
+            ++unavailableCount;
+
+        if (type != QStringLiteral("input")
+            && !pathAlreadyKnown
+            && !appendedPaths.contains(normalizedMediaPath(path))) {
+            mediaToAppend.append(media);
+            appendedPaths.insert(normalizedMediaPath(path));
+        }
+    }
+
+    const auto remapRows = [&mediaIdMap](const QJsonArray &array) {
+        QVariantList rows = array.toVariantList();
+        for (QVariant &rowValue : rows) {
+            QVariantMap row = rowValue.toMap();
+            for (const QString &key : {QStringLiteral("mediaIds"), QStringLiteral("workbookMediaIds")}) {
+                QStringList ids = row.value(key).toStringList();
+                for (QString &id : ids) {
+                    if (mediaIdMap.contains(id))
+                        id = mediaIdMap.value(id);
+                }
+                row.insert(key, ids);
+            }
+            rowValue = row;
+        }
+        return rows;
+    };
+
+    QVariantList midweek = remapRows(state.value(QStringLiteral("midweek")).toArray());
+    QVariantList weekend = remapRows(state.value(QStringLiteral("weekend")).toArray());
+    QVariantList pinnedFolders = state.value(QStringLiteral("pinnedFolders")).toArray().toVariantList();
+    for (QVariant &folderValue : pinnedFolders) {
+        QVariantMap folder = folderValue.toMap();
+        QStringList ids = folder.value(QStringLiteral("mediaIds")).toStringList();
+        for (QString &id : ids) {
+            if (mediaIdMap.contains(id))
+                id = mediaIdMap.value(id);
+        }
+        folder.insert(QStringLiteral("mediaIds"), ids);
+        folderValue = folder;
+    }
+
+    const QString previousMeetingType = m_meetingType;
+    m_libraryModel->appendFromVariantList(mediaToAppend);
+    for (const QVariant &value : mediaToAppend)
+        indexMediaAsset(value.toMap());
+    m_profileMediaManifest = importedManifest;
+    m_meetingModel->setFullState(QStringLiteral("midweek"), midweek);
+    m_meetingModel->setFullState(QStringLiteral("weekend"), weekend);
+    m_pinnedFolders->setFullState(pinnedFolders);
+    m_meetingType = meetingType;
+    m_meetingModel->loadMeeting(m_meetingType);
+    applyLanguageCode(state.value(QStringLiteral("currentLanguageCode")).toString(m_languageCode),
+                      false, false);
+    if (previousMeetingType != m_meetingType)
+        emit meetingTypeChanged();
+    const QVariantList activeSchedule = m_meetingModel->getFullState(m_meetingType);
+    if (!activeSchedule.isEmpty())
+        selectSegment(activeSchedule.first().toMap().value(QStringLiteral("id")).toString());
+    else
+        selectSegment(QString());
+
+    const bool saved = saveState();
+    const QString message = saved
+        ? tr("Profile imported. %1 media path(s) are unavailable and will need relinking.")
+              .arg(unavailableCount)
+        : tr("Profile applied for this session, but could not be saved. Check the app log.");
+    return {{QStringLiteral("status"), saved ? QStringLiteral("success") : QStringLiteral("warning")},
+            {QStringLiteral("message"), message},
+            {QStringLiteral("unavailableCount"), unavailableCount}};
 }
 
 void BroadcastController::setMeetingLive(bool live)
@@ -909,6 +1395,35 @@ void BroadcastController::browseExtendedFeedBackground()
     m_extendedFeedBackgroundType = imageExt.contains(ext) ? QStringLiteral("image") : QStringLiteral("video");
     emit extendedFeedBackgroundChanged();
     saveState();
+}
+
+void BroadcastController::setAnnouncementTitle(const QString &title)
+{
+    if (m_announcementTitle == title)
+        return;
+    m_announcementTitle = title;
+    emit announcementChanged();
+}
+
+void BroadcastController::setAnnouncementText(const QString &text)
+{
+    if (m_announcementText == text)
+        return;
+    m_announcementText = text;
+    emit announcementChanged();
+}
+
+void BroadcastController::setAnnouncementVisible(bool visible)
+{
+    if (visible && m_announcementTitle.trimmed().isEmpty()
+        && m_announcementText.trimmed().isEmpty()) {
+        qWarning() << "BroadcastController: cannot show an empty announcement.";
+        return;
+    }
+    if (m_announcementVisible == visible)
+        return;
+    m_announcementVisible = visible;
+    emit announcementChanged();
 }
 
 QString BroadcastController::workbookStatus() const
@@ -1229,6 +1744,159 @@ void BroadcastController::findAndStageSong(int songNumber, const QString &langua
 
 void BroadcastController::renameCategory(const QString &oldName, const QString &newName) { m_libraryModel->renameCategory(oldName, newName); saveState(); }
 void BroadcastController::removeMedia(const QString &id) { m_libraryModel->removeMedia(id); saveState(); }
+
+QVariantList BroadcastController::missingMedia() const
+{
+    QVariantList missing;
+    for (int i = 0; i < m_libraryModel->rowCount(); ++i) {
+        const MediaLibraryModel::Row &row = m_libraryModel->rowAt(i);
+        if (row.type == QStringLiteral("input"))
+            continue;
+        const QFileInfo fileInfo(row.path);
+        if (fileInfo.isFile() && fileInfo.isReadable())
+            continue;
+        missing.append(QVariantMap{
+            {QStringLiteral("id"), row.id},
+            {QStringLiteral("name"), row.name},
+            {QStringLiteral("path"), row.path},
+            {QStringLiteral("type"), row.type},
+            {QStringLiteral("category"), row.category}
+        });
+    }
+    return missing;
+}
+
+QVariantMap BroadcastController::relinkMedia(const QString &id)
+{
+    const QVariantMap media = m_libraryModel->getRowById(id);
+    if (media.isEmpty() || media.value(QStringLiteral("type")).toString() == QStringLiteral("input")) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("This media item cannot be relinked.")}};
+    }
+
+    const QString type = media.value(QStringLiteral("type")).toString();
+    const QString filter = type == QStringLiteral("video")
+        ? tr("Video files (*.mp4 *.m4v *.mov *.mkv *.avi *.mpeg *.mpg)")
+        : type == QStringLiteral("image")
+            ? tr("Image files (*.jpg *.jpeg *.png *.webp)")
+            : tr("Audio files (*.mp3 *.m4a *.wav)");
+    const QString selectedPath = QFileDialog::getOpenFileName(
+        nullptr, tr("Relink %1").arg(media.value(QStringLiteral("name")).toString()),
+        QFileInfo(media.value(QStringLiteral("absolutePath")).toString()).absolutePath(), filter);
+    if (selectedPath.isEmpty())
+        return {{QStringLiteral("status"), QStringLiteral("cancelled")}};
+
+    const QFileInfo fileInfo(selectedPath);
+    if (!fileInfo.isFile() || !fileInfo.isReadable()) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The selected file is missing or unreadable.")}};
+    }
+
+    const QString suffix = fileInfo.suffix().toLower();
+    const QStringList extensions = type == QStringLiteral("video")
+        ? QStringList{QStringLiteral("mp4"), QStringLiteral("m4v"), QStringLiteral("mov"),
+                      QStringLiteral("mkv"), QStringLiteral("avi"), QStringLiteral("mpeg"),
+                      QStringLiteral("mpg")}
+        : type == QStringLiteral("image")
+            ? QStringList{QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("png"),
+                          QStringLiteral("webp")}
+            : QStringList{QStringLiteral("mp3"), QStringLiteral("m4a"), QStringLiteral("wav")};
+    if (!extensions.contains(suffix)) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The selected file is not a supported %1.").arg(type)}};
+    }
+
+    const QString newPath = fileInfo.absoluteFilePath();
+    for (int i = 0; i < m_libraryModel->rowCount(); ++i) {
+        const MediaLibraryModel::Row &row = m_libraryModel->rowAt(i);
+        if (row.id != id && normalizedMediaPath(row.path) == normalizedMediaPath(newPath)) {
+            return {{QStringLiteral("status"), QStringLiteral("error")},
+                    {QStringLiteral("message"), tr("That file is already in the media library.")}};
+        }
+    }
+
+    if (!m_libraryModel->updatePath(id, newPath)) {
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("Could not update the media-library entry.")}};
+    }
+    m_libraryModel->updateName(id, fileInfo.completeBaseName());
+    const QString thumbnailPath = type == QStringLiteral("image")
+        ? QUrl::fromLocalFile(newPath).toString() : QString();
+    m_libraryModel->updateThumbnail(id, thumbnailPath);
+    for (QVariant &value : m_profileMediaManifest) {
+        QVariantMap item = value.toMap();
+        if (item.value(QStringLiteral("id")).toString() != id)
+            continue;
+        item.insert(QStringLiteral("absolutePath"), newPath);
+        item.insert(QStringLiteral("name"), fileInfo.completeBaseName());
+        item.insert(QStringLiteral("thumbnailPath"), thumbnailPath);
+        value = item;
+    }
+    clearMediaIndexes();
+    for (int i = 0; i < m_libraryModel->rowCount(); ++i) {
+        const QString assetId = m_libraryModel->rowAt(i).id;
+        indexMediaAsset(m_libraryModel->getRowById(assetId));
+    }
+    if (type != QStringLiteral("image") && m_thumbManager)
+        m_thumbManager->enqueue(id, newPath, type);
+
+    const bool saved = saveState();
+    return {{QStringLiteral("status"), saved ? QStringLiteral("success") : QStringLiteral("warning")},
+            {QStringLiteral("message"), saved
+                 ? tr("Media relinked successfully.")
+                 : tr("Media relinked for this session, but could not be saved.")}};
+}
+
+QVariantMap BroadcastController::removeMissingMedia(const QString &id)
+{
+    const QVariantMap media = m_libraryModel->getRowById(id);
+    if (media.isEmpty() || media.value(QStringLiteral("type")).toString() == QStringLiteral("input"))
+        return {{QStringLiteral("status"), QStringLiteral("error")},
+                {QStringLiteral("message"), tr("The media-library entry no longer exists.")}};
+
+    const QFileInfo fileInfo(media.value(QStringLiteral("absolutePath")).toString());
+    if (fileInfo.isFile() && fileInfo.isReadable())
+        return {{QStringLiteral("status"), QStringLiteral("warning")},
+                {QStringLiteral("message"), tr("The file is available now; refresh the missing-media list.")}};
+
+    for (const QString &meetingType : {QStringLiteral("midweek"), QStringLiteral("weekend")}) {
+        QVariantList rows = m_meetingModel->getFullState(meetingType);
+        for (QVariant &value : rows) {
+            QVariantMap row = value.toMap();
+            QStringList mediaIds = row.value(QStringLiteral("mediaIds")).toStringList();
+            mediaIds.removeAll(id);
+            row.insert(QStringLiteral("mediaIds"), mediaIds);
+            QStringList workbookMediaIds = row.value(QStringLiteral("workbookMediaIds")).toStringList();
+            workbookMediaIds.removeAll(id);
+            row.insert(QStringLiteral("workbookMediaIds"), workbookMediaIds);
+            value = row;
+        }
+        m_meetingModel->setFullState(meetingType, rows);
+    }
+    for (const QVariant &value : m_pinnedFolders->getFullState())
+        m_pinnedFolders->removeMedia(value.toMap().value(QStringLiteral("id")).toString(), id);
+    m_profileMediaManifest.erase(
+        std::remove_if(m_profileMediaManifest.begin(), m_profileMediaManifest.end(),
+                       [&id](const QVariant &value) {
+                           return value.toMap().value(QStringLiteral("id")).toString() == id;
+                       }),
+        m_profileMediaManifest.end());
+    m_libraryModel->removeMedia(id);
+    clearMediaIndexes();
+    for (int i = 0; i < m_libraryModel->rowCount(); ++i) {
+        const QString assetId = m_libraryModel->rowAt(i).id;
+        indexMediaAsset(m_libraryModel->getRowById(assetId));
+    }
+    if (!m_selectedSegmentId.isEmpty())
+        selectSegment(m_selectedSegmentId);
+
+    const bool saved = saveState();
+    return {{QStringLiteral("status"), saved ? QStringLiteral("success") : QStringLiteral("warning")},
+            {QStringLiteral("message"), saved
+                 ? tr("Missing media removed and its schedule and collection links cleared.")
+                 : tr("Media removed for this session, but could not be saved.")}};
+}
+
 bool BroadcastController::hasSecondaryScreen() const { return QGuiApplication::screens().size() > 1; }
 void BroadcastController::updateScreenCount() { emit hasSecondaryScreenChanged(); if (m_feedExtended) openAudienceWindow(); }
 
@@ -1728,12 +2396,19 @@ void BroadcastController::onScanFinished()
     }
 }
 
-void BroadcastController::saveState()
+bool BroadcastController::saveState()
 {
     QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(path);
+    if (!QDir().mkpath(path)) {
+        qWarning() << "BroadcastController: couldn't create application state directory:" << path;
+        return false;
+    }
     QSaveFile file(path + "/app_state.json");
-    if (!file.open(QIODevice::WriteOnly)) return;
+    if (!file.open(QIODevice::WriteOnly)) {
+        qWarning() << "BroadcastController: couldn't open application state file:"
+                   << file.fileName() << file.errorString();
+        return false;
+    }
     QJsonObject root;
     root["midweek"] = QJsonArray::fromVariantList(m_meetingModel->getFullState("midweek"));
     root["weekend"] = QJsonArray::fromVariantList(m_meetingModel->getFullState("weekend"));
@@ -1743,6 +2418,7 @@ void BroadcastController::saveState()
         if (m["isImported"].toBool()) importedItems << m;
     }
     root["importedMedia"] = QJsonArray::fromVariantList(importedItems);
+    root["profileMedia"] = QJsonArray::fromVariantList(m_profileMediaManifest);
     root["pinnedFolders"] = QJsonArray::fromVariantList(m_pinnedFolders->getFullState());
     root["meetingType"] = m_meetingType;
     const QString code = SongSearchUtils::normalizeLanguageCode(m_languageCode);
@@ -1772,8 +2448,13 @@ void BroadcastController::saveState()
     root["extendedFeedBackgroundPath"] = m_extendedFeedBackgroundPath;
     root["extendedFeedBackgroundType"] = m_extendedFeedBackgroundType;
     root["customLanguages"] = QJsonArray::fromVariantList(m_customLanguages);
-    file.write(QJsonDocument(root).toJson());
-    file.commit();
+    const QByteArray state = QJsonDocument(root).toJson();
+    if (file.write(state) != state.size() || !file.commit()) {
+        qWarning() << "BroadcastController: couldn't save application state:"
+                   << file.fileName() << file.errorString();
+        return false;
+    }
+    return true;
 }
 
 void BroadcastController::loadState()
@@ -1795,8 +2476,28 @@ void BroadcastController::loadState()
         return;
     }
     const QVariantList importedMedia = root["importedMedia"].toArray().toVariantList();
-    m_libraryModel->appendFromVariantList(importedMedia);
+    m_profileMediaManifest = root["profileMedia"].toArray().toVariantList();
+    QVariantList persistedMedia = importedMedia;
+    QSet<QString> persistedIds;
+    QSet<QString> persistedPaths;
     for (const QVariant &item : importedMedia) {
+        const QVariantMap media = item.toMap();
+        persistedIds.insert(media.value(QStringLiteral("id")).toString());
+        persistedPaths.insert(normalizedMediaPath(media.value(QStringLiteral("absolutePath")).toString()));
+    }
+    for (const QVariant &item : m_profileMediaManifest) {
+        const QVariantMap media = item.toMap();
+        const QString id = media.value(QStringLiteral("id")).toString();
+        const QString mediaPath = media.value(QStringLiteral("absolutePath")).toString();
+        const QString pathKey = normalizedMediaPath(mediaPath);
+        if (!id.isEmpty() && !persistedIds.contains(id) && !persistedPaths.contains(pathKey)) {
+            persistedMedia.append(item);
+            persistedIds.insert(id);
+            persistedPaths.insert(pathKey);
+        }
+    }
+    m_libraryModel->appendFromVariantList(persistedMedia);
+    for (const QVariant &item : persistedMedia) {
         const QVariantMap media = item.toMap();
         const QString id = media.value(QStringLiteral("id")).toString();
         const QString path = media.value(QStringLiteral("absolutePath")).toString();

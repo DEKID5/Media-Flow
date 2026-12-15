@@ -478,6 +478,25 @@ Popup {
                         }
                     }
 
+                    ThemedDialog {
+                        id: supportReportConfirm
+                        title: "Save Support Report"
+                        acceptText: "CONTINUE"
+                        acceptColor: Theme.accentBlue
+                        contentItem: Label {
+                            text: "The report includes the last 300 application log lines, device names, readiness status, and local log path. Logs may contain file paths or other sensitive details. Review the saved file before sharing it."
+                            color: "white"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                            width: 340
+                            leftPadding: 20
+                            rightPadding: 20
+                            topPadding: 4
+                            bottomPadding: 12
+                        }
+                        onAccepted: diagnosticsPage.saveSupportReport()
+                    }
+
                     SettingsCard {
                         Label {
                             text: "FONT SIZE"
@@ -742,6 +761,83 @@ Popup {
                                 text: "CLEAR"; accentColor: Theme.accentRed; implicitHeight: 32; implicitWidth: 76
                                 visible: backgroundSection.hasBackground
                                 onClicked: MediaFlowBackend.clearExtendedFeedBackground()
+                            }
+                        }
+
+                        SettingsCard {
+                            Label {
+                                text: "ANNOUNCEMENT GRAPHIC"
+                                color: Theme.textSecondary
+                                font.bold: true
+                                font.pixelSize: Theme.textXs
+                                font.letterSpacing: 1
+                            }
+                            Label {
+                                text: "Preview a short title or notice, then show it over the Extended Feed and Zoom output. Editing the text updates a graphic that is already on air."
+                                color: Theme.textDim
+                                font.pixelSize: Theme.textSm
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            TextField {
+                                Layout.fillWidth: true
+                                text: (MediaFlowBackend || {}).announcementTitle || ""
+                                placeholderText: "Title (optional)"
+                                color: Theme.textPrimary
+                                selectByMouse: true
+                                onTextEdited: if (MediaFlowBackend) MediaFlowBackend.announcementTitle = text
+                                background: Rectangle {
+                                    color: Theme.surfaceInput
+                                    radius: Theme.radiusSm
+                                    border.color: parent.activeFocus ? Theme.accentBlue : Theme.borderColor
+                                }
+                            }
+                            TextArea {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 72
+                                text: (MediaFlowBackend || {}).announcementText || ""
+                                placeholderText: "Announcement text"
+                                color: Theme.textPrimary
+                                wrapMode: TextEdit.WordWrap
+                                selectByMouse: true
+                                onTextChanged: {
+                                    if (MediaFlowBackend && text !== MediaFlowBackend.announcementText)
+                                        MediaFlowBackend.announcementText = text
+                                }
+                                background: Rectangle {
+                                    color: Theme.surfaceInput
+                                    radius: Theme.radiusSm
+                                    border.color: parent.activeFocus ? Theme.accentBlue : Theme.borderColor
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 140
+                                radius: Theme.radiusSm
+                                color: "#05070B"
+                                clip: true
+                                border.color: Theme.borderColor
+                                AnnouncementOverlay {
+                                    anchors.fill: parent
+                                    previewMode: true
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                PillButton {
+                                    text: "SHOW ON AUDIENCE + ZOOM"
+                                    primary: true
+                                    accentColor: Theme.accentBlue
+                                    enabled: ((MediaFlowBackend || {}).announcementTitle || "").trim().length > 0
+                                        || ((MediaFlowBackend || {}).announcementText || "").trim().length > 0
+                                    onClicked: if (MediaFlowBackend) MediaFlowBackend.announcementVisible = true
+                                }
+                                PillButton {
+                                    text: "HIDE"
+                                    accentColor: Theme.accentRed
+                                    enabled: (MediaFlowBackend || {}).announcementVisible === true
+                                    onClicked: if (MediaFlowBackend) MediaFlowBackend.announcementVisible = false
+                                }
                             }
                         }
                     }
@@ -1028,8 +1124,57 @@ Popup {
                     // Reload diagnostics each time this page is shown.
                     // StackLayout's currentIndex changes when the user picks this tab.
                     property var diagData: ({})
+                    property var preflightData: ({})
+                    property var missingMediaRows: []
                     property bool loaded: false
                     property bool copied: false
+                    property string profileMessage: ""
+                    property bool profileOperationFailed: false
+                    property string mediaRepairMessage: ""
+                    property bool mediaRepairFailed: false
+                    property string supportReportMessage: ""
+                    property bool supportReportFailed: false
+
+                    function runPreflight() {
+                        if (MediaFlowBackend && MediaFlowBackend.runReadinessCheck)
+                            preflightData = MediaFlowBackend.runReadinessCheck()
+                        refreshMissingMedia()
+                    }
+
+                    function refreshMissingMedia() {
+                        if (MediaFlowBackend && MediaFlowBackend.missingMedia)
+                            missingMediaRows = MediaFlowBackend.missingMedia()
+                    }
+
+                    function exportProfile() {
+                        if (!MediaFlowBackend || !MediaFlowBackend.exportMeetingProfile)
+                            return
+                        const result = MediaFlowBackend.exportMeetingProfile()
+                        if (result.status === "cancelled")
+                            return
+                        profileMessage = result.message || ""
+                        profileOperationFailed = result.status !== "success"
+                    }
+
+                    function saveSupportReport() {
+                        if (!MediaFlowBackend || !MediaFlowBackend.saveSupportReport)
+                            return
+                        const result = MediaFlowBackend.saveSupportReport()
+                        if (result.status === "cancelled")
+                            return
+                        supportReportMessage = result.message || ""
+                        supportReportFailed = result.status !== "success"
+                    }
+
+                    function importProfile() {
+                        if (!MediaFlowBackend || !MediaFlowBackend.importMeetingProfile)
+                            return
+                        const result = MediaFlowBackend.importMeetingProfile()
+                        if (result.status === "cancelled")
+                            return
+                        profileMessage = result.message || ""
+                        profileOperationFailed = result.status !== "success"
+                    }
 
                     Timer {
                         id: copiedResetTimer
@@ -1040,6 +1185,7 @@ Popup {
                     function reload() {
                         if (MediaFlowBackend && MediaFlowBackend.diagnostics)
                             diagData = MediaFlowBackend.diagnostics(300)
+                        refreshMissingMedia()
                         loaded = true
                     }
 
@@ -1050,6 +1196,275 @@ Popup {
                             // Index 8 = Diagnostics
                             if (settingsRoot.activeSection === 8)
                                 diagnosticsPage.reload()
+                        }
+                    }
+
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "PRE-SHOW READINESS"
+                                color: Theme.textSecondary
+                                font.bold: true
+                                font.pixelSize: Theme.textXs
+                                font.letterSpacing: 1
+                            }
+                            Item { Layout.fillWidth: true }
+                            PillButton {
+                                text: "RUN CHECK"
+                                primary: true
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 92
+                                onClicked: diagnosticsPage.runPreflight()
+                            }
+                        }
+                        Label {
+                            visible: !!diagnosticsPage.preflightData.summary
+                            text: diagnosticsPage.preflightData.summary || "Check scheduled media and connected outputs before the meeting."
+                            color: diagnosticsPage.preflightData.overallStatus === "error" ? Theme.accentRed
+                                : diagnosticsPage.preflightData.overallStatus === "warning" ? Theme.accentAmber
+                                : Theme.textSecondary
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Repeater {
+                            model: diagnosticsPage.preflightData.checks || []
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: readinessText.implicitHeight + 20
+                                radius: Theme.radiusSm
+                                color: Theme.panelBgDark
+                                border.color: modelData.status === "error" ? Theme.accentRed
+                                    : modelData.status === "warning" ? Theme.accentAmber
+                                    : Theme.borderColor
+                                border.width: 1
+
+                                ColumnLayout {
+                                    id: readinessText
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 4
+                                    Label {
+                                        text: modelData.label
+                                        color: Theme.textPrimary
+                                        font.bold: true
+                                        font.pixelSize: Theme.textXs
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: modelData.detail
+                                        color: Theme.textSecondary
+                                        font.pixelSize: Theme.textXs
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "MEETING PROFILES"
+                                color: Theme.textSecondary
+                                font.bold: true
+                                font.pixelSize: Theme.textXs
+                                font.letterSpacing: 1
+                            }
+                            Item { Layout.fillWidth: true }
+                            PillButton {
+                                text: "EXPORT"
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 76
+                                onClicked: diagnosticsPage.exportProfile()
+                            }
+                            PillButton {
+                                text: "IMPORT"
+                                primary: true
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 76
+                                onClicked: importProfileConfirm.open()
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "Profiles include both meeting schedules, collections, language, and referenced media paths. Media files are not copied; device-specific settings stay on this computer."
+                            color: Theme.textDim
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
+                        }
+                        Label {
+                            visible: diagnosticsPage.profileMessage.length > 0
+                            Layout.fillWidth: true
+                            text: diagnosticsPage.profileMessage
+                            color: diagnosticsPage.profileOperationFailed ? Theme.accentAmber : Theme.accentEmerald
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    ThemedDialog {
+                        id: importProfileConfirm
+                        title: "Import Meeting Profile"
+                        acceptText: "CONTINUE"
+                        acceptColor: Theme.accentBlue
+                        contentItem: Label {
+                            text: "Importing replaces both meeting schedules and your pin collections. Your media files and device settings are not changed."
+                            color: "white"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                            width: 300
+                            leftPadding: 20
+                            rightPadding: 20
+                            topPadding: 4
+                            bottomPadding: 12
+                        }
+                        onAccepted: diagnosticsPage.importProfile()
+                    }
+
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "MEDIA REPAIR"
+                                color: Theme.textSecondary
+                                font.bold: true
+                                font.pixelSize: Theme.textXs
+                                font.letterSpacing: 1
+                            }
+                            Item { Layout.fillWidth: true }
+                            PillButton {
+                                text: "REFRESH"
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 76
+                                onClicked: diagnosticsPage.refreshMissingMedia()
+                            }
+                            PillButton {
+                                text: "RESCAN"
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 76
+                                onClicked: {
+                                    if (MediaFlowBackend)
+                                        MediaFlowBackend.requestScanJwMedia()
+                                }
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "Relink missing files to preserve their schedule and collection references, or remove a missing entry and clear its references."
+                            color: Theme.textDim
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
+                        }
+                        Label {
+                            visible: diagnosticsPage.mediaRepairMessage.length > 0
+                            Layout.fillWidth: true
+                            text: diagnosticsPage.mediaRepairMessage
+                            color: diagnosticsPage.mediaRepairFailed ? Theme.accentAmber : Theme.accentEmerald
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
+                        }
+                        Label {
+                            visible: diagnosticsPage.missingMediaRows.length === 0
+                            text: "No missing or unreadable media entries."
+                            color: Theme.textDim
+                            font.pixelSize: Theme.textXs
+                        }
+                        Repeater {
+                            model: diagnosticsPage.missingMediaRows
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: repairContent.implicitHeight + 20
+                                radius: Theme.radiusSm
+                                color: Theme.panelBgDark
+                                border.color: Theme.borderColor
+                                border.width: 1
+                                ColumnLayout {
+                                    id: repairContent
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 6
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: modelData.name + "  ·  " + modelData.type.toUpperCase()
+                                            color: Theme.textPrimary
+                                            font.bold: true
+                                            font.pixelSize: Theme.textXs
+                                            elide: Text.ElideRight
+                                        }
+                                        PillButton {
+                                            text: "RELINK"
+                                            accentColor: Theme.accentBlue
+                                            implicitHeight: 26
+                                            implicitWidth: 72
+                                            onClicked: {
+                                                const result = MediaFlowBackend.relinkMedia(modelData.id)
+                                                if (result.status !== "cancelled") {
+                                                    diagnosticsPage.mediaRepairMessage = result.message || ""
+                                                    diagnosticsPage.mediaRepairFailed = result.status !== "success"
+                                                }
+                                                diagnosticsPage.refreshMissingMedia()
+                                            }
+                                        }
+                                        PillButton {
+                                            text: "REMOVE"
+                                            accentColor: Theme.accentRed
+                                            implicitHeight: 26
+                                            implicitWidth: 72
+                                            onClicked: {
+                                                removeMissingMediaDialog.mediaId = modelData.id
+                                                removeMissingMediaDialog.mediaName = modelData.name
+                                                removeMissingMediaDialog.open()
+                                            }
+                                        }
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: modelData.path
+                                        color: Theme.textDim
+                                        font.pixelSize: 9
+                                        elide: Text.ElideMiddle
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ThemedDialog {
+                        id: removeMissingMediaDialog
+                        property string mediaId: ""
+                        property string mediaName: ""
+                        title: "Remove Missing Media"
+                        acceptText: "REMOVE"
+                        acceptColor: Theme.accentRed
+                        contentItem: Label {
+                            text: "Remove “" + removeMissingMediaDialog.mediaName
+                                + "” from the library and clear its schedule and collection links? The file itself will not be deleted."
+                            color: "white"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                            width: 320
+                            leftPadding: 20
+                            rightPadding: 20
+                            topPadding: 4
+                            bottomPadding: 12
+                        }
+                        onAccepted: {
+                            const result = MediaFlowBackend.removeMissingMedia(mediaId)
+                            diagnosticsPage.mediaRepairMessage = result.message || ""
+                            diagnosticsPage.mediaRepairFailed = result.status !== "success"
+                            diagnosticsPage.refreshMissingMedia()
                         }
                     }
 
@@ -1099,6 +1514,21 @@ Popup {
                                     copiedResetTimer.restart()
                                 }
                             }
+                            PillButton {
+                                text: "SAVE SUPPORT REPORT"
+                                accentColor: Theme.accentBlue
+                                implicitHeight: 28
+                                implicitWidth: 150
+                                onClicked: supportReportConfirm.open()
+                            }
+                        }
+                        Label {
+                            visible: diagnosticsPage.supportReportMessage.length > 0
+                            Layout.fillWidth: true
+                            text: diagnosticsPage.supportReportMessage
+                            color: diagnosticsPage.supportReportFailed ? Theme.accentAmber : Theme.accentEmerald
+                            font.pixelSize: Theme.textXs
+                            wrapMode: Text.WordWrap
                         }
 
                         // Hidden TextEdit used only as a clipboard bridge.

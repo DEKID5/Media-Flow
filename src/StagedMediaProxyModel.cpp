@@ -85,6 +85,16 @@ void StagedMediaProxyModel::setLanguageCode(const QString &code)
     }
 }
 
+void StagedMediaProxyModel::setSearchText(const QString &text)
+{
+    const QString normalized = text.trimmed();
+    if (m_searchText != normalized) {
+        m_searchText = normalized;
+        invalidateFilter();
+        emit filterChanged();
+    }
+}
+
 bool StagedMediaProxyModel::filterAcceptsRow(int source_row, const QModelIndex &source_parent) const
 {
     Q_UNUSED(source_parent);
@@ -124,6 +134,12 @@ bool StagedMediaProxyModel::filterAcceptsRow(int source_row, const QModelIndex &
         if (row.type != QLatin1String("audio"))
             return false;
     }
+
+    if (!m_searchText.isEmpty()
+        && !row.name.contains(m_searchText, Qt::CaseInsensitive)
+        && !row.path.contains(m_searchText, Qt::CaseInsensitive)
+        && !row.category.contains(m_searchText, Qt::CaseInsensitive))
+        return false;
 
     // 3. Language marker check (only for video/audio)
     if ((row.type == QLatin1String("video") || row.type == QLatin1String("audio")) && !row.languageMarker.isEmpty()) {

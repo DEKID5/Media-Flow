@@ -15,4 +15,11 @@ See [BUILD.md](BUILD.md).
 - **ffmpeg UDP bridge** (optional `ffmpeg` on PATH or `MEDIAFLOW_FFMPEG`) to feed OBS or other receivers; see [DESIGN.md](DESIGN.md).
 - Operator + **audience** window (fullscreen on second screen when present); **Zoom** **Alt+S** on Windows.
 - The operator window toggles borderless fullscreen with **F11**; press **Esc** to restore its previous window mode.
+- Pre-show readiness checks summarize media scan, missing files, camera/audio availability, and audience display status.
+- Search the media library by name, path, or category while retaining existing category and pin filters.
+- Save and import versioned meeting profiles with schedules, pinned collections, language, and referenced media paths.
+- Track cue readiness and completion in the run of show, with current on-air cue and elapsed time.
+- Show an operator-edited announcement overlay on the audience and virtual-camera outputs.
+- Find missing media, relink files, or remove stale entries and their schedule/collection references.
+- Export an opt-in support report with readiness, device, workbook, and a bounded log excerpt; review it before sharing.
 

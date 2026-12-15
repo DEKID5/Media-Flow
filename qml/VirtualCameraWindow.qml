@@ -375,4 +375,6 @@ Window {
         // No onIsProgramPausedChanged handler needed -- BroadcastEngine
         // pauses/resumes its own real program player directly now.
     }
+
+    AnnouncementOverlay { anchors.fill: parent; zoomMode: true }
 }

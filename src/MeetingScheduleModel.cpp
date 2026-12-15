@@ -30,6 +30,8 @@ QVariant MeetingScheduleModel::data(const QModelIndex &index, int role) const
         case SongNumberRole: return s.songNumber;
         case DurationMinutesRole: return s.durationMinutes;
         case TalkOutlineNumberRole: return s.talkOutlineNumber;
+        case CueReadyRole: return s.cueReady;
+        case CueCompleteRole: return s.cueComplete;
     }
     return {};
 }
@@ -47,6 +49,8 @@ QHash<int, QByteArray> MeetingScheduleModel::roleNames() const
     roles[SongNumberRole] = "songNumber";
     roles[DurationMinutesRole] = "durationMinutes";
     roles[TalkOutlineNumberRole] = "talkOutlineNumber";
+    roles[CueReadyRole] = "cueReady";
+    roles[CueCompleteRole] = "cueComplete";
     return roles;
 }
 
@@ -57,6 +61,39 @@ void MeetingScheduleModel::loadMeeting(const QString &meetingType)
     beginResetModel();
     endResetModel();
     emit meetingTypeChanged();
+    emit cueOverviewChanged();
+}
+
+QString MeetingScheduleModel::onAirTitle() const
+{
+    for (const MeetingRow &row : activeRows()) {
+        if (row.id == m_onAirSegmentId)
+            return row.title;
+    }
+    return {};
+}
+
+QString MeetingScheduleModel::nextCueTitle() const
+{
+    const auto &rows = activeRows();
+    int start = 0;
+    for (int i = 0; i < rows.size(); ++i) {
+        if (rows.at(i).id == m_onAirSegmentId) {
+            start = i + 1;
+            break;
+        }
+    }
+    for (int i = start; i < rows.size(); ++i) {
+        if (!rows.at(i).cueComplete)
+            return rows.at(i).title;
+    }
+    if (start > 0) {
+        for (int i = 0; i < start - 1; ++i) {
+            if (!rows.at(i).cueComplete)
+                return rows.at(i).title;
+        }
+    }
+    return {};
 }
 
 void MeetingScheduleModel::ensurePopulated(const QString &type)
@@ -310,6 +347,9 @@ void MeetingScheduleModel::setWorkbookScheduleRows(const QVariantList &workbookR
         row.type = QStringLiteral("talk");
         row.durationMinutes = qMax(0, map.value(QStringLiteral("durationMinutes")).toInt());
         row.linkedMediaIds = manualMedia(row.id);
+        const MeetingRow previous = existing.value(row.id);
+        row.cueReady = previous.cueReady;
+        row.cueComplete = previous.cueComplete;
         if (row.id.isEmpty() || row.title.isEmpty())
             continue;
 
@@ -339,6 +379,8 @@ void MeetingScheduleModel::setWorkbookScheduleRows(const QVariantList &workbookR
         if (old != existing.cend()) {
             row.songNumber = old->songNumber;
             row.isLive = old->isLive;
+            row.cueReady = old->cueReady;
+            row.cueComplete = old->cueComplete;
             if (row.id == QStringLiteral("m12"))
                 row.title = old->title;
             if (workbookRows.isEmpty()
@@ -398,6 +440,82 @@ void MeetingScheduleModel::setIsLive(int row, bool live)
     emit dataChanged(index(row), index(row), {IsLiveRole});
 }
 
+void MeetingScheduleModel::setCueStateForId(const QString &id, const QString &state)
+{
+    const bool ready = state == QStringLiteral("ready") || state == QStringLiteral("complete");
+    const bool complete = state == QStringLiteral("complete");
+    bool changed = false;
+    const auto updateRows = [&id, ready, complete, &changed](QVector<MeetingRow> &rows) {
+        for (int i = 0; i < rows.size(); ++i) {
+            MeetingRow &row = rows[i];
+            if (row.id != id || (row.cueReady == ready && row.cueComplete == complete))
+                continue;
+            row.cueReady = ready;
+            row.cueComplete = complete;
+            changed = true;
+        }
+    };
+    updateRows(m_midweekRows);
+    updateRows(m_weekendRows);
+    if (!changed)
+        return;
+
+    const int row = rowOfId(id);
+    if (row >= 0)
+        emit dataChanged(index(row), index(row), {CueReadyRole, CueCompleteRole});
+    emit cueOverviewChanged();
+}
+
+void MeetingScheduleModel::setLiveSegmentForId(const QString &id)
+{
+    if (id.isEmpty()) {
+        clearLiveSegment();
+        return;
+    }
+    if (m_onAirSegmentId != id)
+        m_onAirSinceMs = QDateTime::currentMSecsSinceEpoch();
+    m_onAirSegmentId = id;
+
+    const auto updateRows = [this, &id](QVector<MeetingRow> &rows, bool active) {
+        for (int i = 0; i < rows.size(); ++i) {
+            const bool live = rows.at(i).id == id;
+            const bool readyChanged = live && !rows[i].cueReady;
+            if (rows[i].isLive == live && !readyChanged)
+                continue;
+            rows[i].isLive = live;
+            if (readyChanged)
+                rows[i].cueReady = true;
+            if (active)
+                emit dataChanged(index(i), index(i),
+                                 readyChanged ? QVector<int>{IsLiveRole, CueReadyRole}
+                                              : QVector<int>{IsLiveRole});
+        }
+    };
+    updateRows(m_midweekRows, m_activeType == QStringLiteral("midweek"));
+    updateRows(m_weekendRows, m_activeType == QStringLiteral("weekend"));
+    emit cueOverviewChanged();
+}
+
+void MeetingScheduleModel::clearLiveSegment()
+{
+    const bool hadOnAir = !m_onAirSegmentId.isEmpty();
+    m_onAirSegmentId.clear();
+    m_onAirSinceMs = 0;
+    const auto updateRows = [this](QVector<MeetingRow> &rows, bool active) {
+        for (int i = 0; i < rows.size(); ++i) {
+            if (!rows[i].isLive)
+                continue;
+            rows[i].isLive = false;
+            if (active)
+                emit dataChanged(index(i), index(i), {IsLiveRole});
+        }
+    };
+    updateRows(m_midweekRows, m_activeType == QStringLiteral("midweek"));
+    updateRows(m_weekendRows, m_activeType == QStringLiteral("weekend"));
+    if (hadOnAir)
+        emit cueOverviewChanged();
+}
+
 void MeetingScheduleModel::setActiveRow(int row) { /* Not used in this version */ }
 
 int MeetingScheduleModel::rowOfId(const QString &id) const
@@ -447,6 +565,8 @@ QVariantList MeetingScheduleModel::getFullState(const QString &type) const
         m.insert("type", s.type);
         m.insert("isSong", s.isSong);
         m.insert("talkOutlineNumber", s.talkOutlineNumber);
+        m.insert("cueReady", s.cueReady);
+        m.insert("cueComplete", s.cueComplete);
         list.append(m);
     }
     return list;
@@ -488,6 +608,8 @@ void MeetingScheduleModel::setFullState(const QString &type, const QVariantList 
             row.time = m.value(QStringLiteral("time")).toString();
         if (m.contains(QStringLiteral("talkOutlineNumber")))
             row.talkOutlineNumber = m.value(QStringLiteral("talkOutlineNumber")).toInt();
+        row.cueComplete = m.value(QStringLiteral("cueComplete")).toBool();
+        row.cueReady = m.value(QStringLiteral("cueReady")).toBool() || row.cueComplete;
         restored.append(row);
     }
     for (const MeetingRow &row : rows) {
@@ -499,6 +621,7 @@ void MeetingScheduleModel::setFullState(const QString &type, const QVariantList 
     beginResetModel();
     rows = restored;
     endResetModel();
+    emit cueOverviewChanged();
 }
 
 QVector<MeetingScheduleModel::MeetingRow> &MeetingScheduleModel::activeRows() { return (m_activeType == "midweek") ? m_midweekRows : m_weekendRows; }

@@ -21,6 +21,7 @@ class StagedMediaProxyModel : public QSortFilterProxyModel
     // narrow whatever view they're already showing down to one media kind.
     Q_PROPERTY(QString typeFilter READ typeFilter WRITE setTypeFilter NOTIFY filterChanged)
     Q_PROPERTY(QString languageCode READ languageCode WRITE setLanguageCode NOTIFY languageCodeChanged)
+    Q_PROPERTY(QString searchText READ searchText WRITE setSearchText NOTIFY filterChanged)
     Q_PROPERTY(QStringList stagedIds READ stagedIds WRITE setStagedIds NOTIFY stagedIdsChanged)
 
 public:
@@ -40,6 +41,9 @@ public:
 
     QString languageCode() const { return m_languageCode; }
     void setLanguageCode(const QString &code);
+
+    QString searchText() const { return m_searchText; }
+    void setSearchText(const QString &text);
 
     QStringList stagedIds() const { return m_stagedIds; }
     void setStagedIds(const QStringList &ids);
@@ -67,6 +71,7 @@ private:
     QString m_typeFilter = "all";
     QString m_languageCode = "E";
     QString m_requiredLangMarker = QStringLiteral("_E_");
+    QString m_searchText;
     QStringList m_stagedIds;
     QSet<QString> m_stagedIdSet;
     QHash<QString, int> m_stagedPositions;

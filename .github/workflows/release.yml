@@ -61,9 +61,12 @@ jobs:
           $notes = @"
           ### What's New in $tag
 
-          - **Fullscreen controls:** F11 enters full-screen; Escape returns to the windowed app without closing it.
-          - **Complete shutdown:** Closing the app stops broadcasting and closes its audience and timer output windows.
-          - **In-app update:** Bumped the app to $version so installations on v1.0.68 can detect and install this release.
+          - **Pre-show readiness:** Check media availability, scan status, connected devices, and audience display before going live.
+          - **Faster media workflow:** Search the library, repair missing files, and reuse meeting profiles across installations.
+          - **Run of show:** Track cue readiness, completion, and current on-air timing.
+          - **Audience and Zoom graphics:** Show announcements, with a responsive full-screen layout for Zoom.
+          - **Support reports:** Export readiness, device, workbook, and bounded log details after reviewing the privacy notice.
+          - **In-app update:** Bumped the app to $version so existing installations can detect and install this release.
 
           SHA-256: ``$sha256``
           "@

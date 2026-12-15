@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QDateTime>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -15,6 +16,9 @@ class MeetingScheduleModel : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString activeMeetingType READ activeMeetingType NOTIFY meetingTypeChanged)
+    Q_PROPERTY(QString onAirTitle READ onAirTitle NOTIFY cueOverviewChanged)
+    Q_PROPERTY(QString nextCueTitle READ nextCueTitle NOTIFY cueOverviewChanged)
+    Q_PROPERTY(qint64 onAirSinceMs READ onAirSinceMs NOTIFY cueOverviewChanged)
 
 public:
     struct MeetingRow {
@@ -37,6 +41,8 @@ public:
         // PUBLIC TALK segment (w2) only: the assigned talk outline number
         // (1–220). 0 = not set. Persisted so it survives an app restart.
         int talkOutlineNumber = 0;
+        bool cueReady = false;
+        bool cueComplete = false;
     };
 
     enum Roles {
@@ -49,7 +55,9 @@ public:
         AssociatedMediaIdsRole,
         SongNumberRole,
         DurationMinutesRole,
-        TalkOutlineNumberRole
+        TalkOutlineNumberRole,
+        CueReadyRole,
+        CueCompleteRole
     };
 
     explicit MeetingScheduleModel(QObject *parent = nullptr);
@@ -59,6 +67,9 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     QString activeMeetingType() const { return m_activeType; }
+    QString onAirTitle() const;
+    QString nextCueTitle() const;
+    qint64 onAirSinceMs() const { return m_onAirSinceMs; }
 
     // --- Actions ---
     void loadMeeting(const QString &meetingType);
@@ -85,6 +96,9 @@ public:
     void setTalkOutlineNumberForId(const QString &id, int number);
     void setWorkbookScheduleRows(const QVariantList &rows);
     void setIsLive(int row, bool live);
+    void setCueStateForId(const QString &id, const QString &state);
+    void setLiveSegmentForId(const QString &id);
+    void clearLiveSegment();
     void setActiveRow(int row);
 
     /**
@@ -101,6 +115,7 @@ public:
 
 signals:
     void meetingTypeChanged();
+    void cueOverviewChanged();
 
 private:
     void ensurePopulated(const QString &type);
@@ -109,6 +124,8 @@ private:
     QVector<MeetingRow> m_midweekRows;
     QVector<MeetingRow> m_weekendRows;
     QString m_activeType = "midweek";
+    QString m_onAirSegmentId;
+    qint64 m_onAirSinceMs = 0;
 
     QVector<MeetingRow> &activeRows();
     const QVector<MeetingRow> &activeRows() const;
